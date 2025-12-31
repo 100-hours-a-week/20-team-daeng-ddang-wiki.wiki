@@ -81,5 +81,7 @@
 <br>
 
 ## 하위 위키 보기
-- [Frontend Wiki 바로가기](#Frontend Wiki)
 - [Backend Wiki 바로가기](https://github.com/100-hours-a-week/20-team-TEMP-wiki/wiki/Backend-Wiki)
+- [Frontend Wiki 바로가기](https://github.com/100-hours-a-week/20-team-TEMP-wiki/wiki/Frontend-Wiki)
+- [Release-Planning 바로가기](https://github.com/100-hours-a-week/20-team-TEMP-wiki/wiki/Release%E2%80%90Planning)
+- [Retrospective 바로가기(#)
