@@ -1,6 +1,6 @@
 
 # 🌟 Vision
-<img width="500" alt="image" src="https://github.com/user-attachments/assets/af08f7aa-a9f3-4b09-87f2-da5ba19e3319" />
+<img width="500" height="960" alt="image" src="https://github.com/user-attachments/assets/4838c461-4de4-462d-bbf8-1cd5bd35a0fd" />
 
 
 위치 기반 게이미피케이션 반려동물 산책 서비스 에 해당하는 **댕동여지도**는 **<br />
