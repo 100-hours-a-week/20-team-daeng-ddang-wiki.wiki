@@ -1,462 +1,1214 @@
-# **ERD 기능 정의**
+## **1. users**
+
+### **테이블 설명**
+
+서비스를 이용하는 사용자의 기본 정보를 저장하는 테이블
+
+OAuth(카카오) 로그인 기반 서비스로, 사용자는 인증 및 반려견 소유의 기준 엔티티 역할
 
 ---
 
-# **1. users**
+### **컬럼 설명**
 
-## **테이블 설명**
-
-- 서비스를 이용하는 사용자의 기본 정보를 저장하는 테이블
-- OAuth(카카오) 로그인/회원가입을 통해서만 가입 가능
-- 인증, 계정 상태, 지역 정보의 기준 테이블 역할을 수행
-- 실제 서비스 기능(산책, 게임, 랭킹 등)의 주체는 반려견이므로
-    
-    본 테이블은 **인증 및 소유 관계 관리에 집중**
-    
-
----
-
-## **컬럼 설명**
-
-### **user_id**
+**user_id**
 
 - 설명 : 사용자 테이블의 PK
 - 타입 : BIGINT
-- 제약 : NOT NULL, PRIMARY KEY, AUTO_INCREMENT
+- 제약 : NOT NULL PRIMARY KEY AUTO_INCREMENT
 
----
-
-### **kakao_user_id**
+**kakao_user_id**
 
 - 설명 : 카카오 OAuth 로그인 시 제공되는 사용자 고유 ID
 - 타입 : BIGINT
-- 제약 : NOT NULL, UNIQUE
+- 제약 : NOT NULL UNIQUE
 
----
+**region**
 
-### **region**
+- 설명 : 사용자의 산책 지역 / 거주 지역
+- 타입 : VARCHAR(20)
+- 제약 : NULL
+- 비고 : 지역별 거리 합산 랭킹 기준이 되는 컬럼(예: 서울시 송파구)
 
-- 설명 : 사용자의 주 산책 지역
-- 타입 : VARCHAR(50)
-- 제약 : NULL 가능
-- 비고 :
-    - 지역별 거리 합산 랭킹 기준으로 사용
-    - 예) 서울시 종로구, 서울시 송파구
-
----
-
-### **status**
+**status**
 
 - 설명 : 사용자 계정 상태
 - 타입 : ENUM(‘ACTIVE’, ‘DELETED’)
 - 제약 : NOT NULL
 - 기본값 : ‘ACTIVE’
-- 비고 : Soft Delete 처리용 상태 값
 
----
+**last_login_at**
 
-### **last_login_at**
-
-- 설명 : 사용자의 마지막 로그인 시각
+- 설명 : 마지막 로그인 시각
 - 타입 : DATETIME
 - 제약 : NOT NULL
 
----
-
-### **created_at**
+**created_at**
 
 - 설명 : 사용자 계정 생성 시각
 - 타입 : DATETIME
 - 제약 : NOT NULL
 
----
-
-### **modified_at**
+**modified_at**
 
 - 설명 : 사용자 정보 수정 시각
 - 타입 : DATETIME
-- 제약 : NULL 가능
+- 제약 : NULL
 
----
+**deleted_at**
 
-### **deleted_at**
-
-- 설명 : 사용자 탈퇴(삭제) 처리 시각
+- 설명 : 사용자 탈퇴 처리 시각
 - 타입 : DATETIME
-- 제약 : NULL 가능
-- 비고 : Soft Delete 시 사용
+- 제약 : NULL
 
 ---
 
-## **관계 (Relation)**
+### 제약 조건 및 인덱스 조건
 
-**user (1) : dog (N)**
-
-- 한 명의 사용자는 여러 마리의 반려견을 가질 수 있는 구조
-- 현재 서비스 정책상 **1인 1견만 허용**
-    - 해당 제약은 DB 구조가 아닌 정책/서비스 레벨에서 관리
-    - 초기에는 서비스 로직 또는 UNIQUE 제약(user_id 기준)으로 제한
-    - 향후 다견 등록을 허용하는 서비스로 확장 예정
+- UNIQUE(kakao_user_id) : 동일 카카오 계정 중복 가입 방지
 
 ---
 
-**user (1) : point_ledger (N)**
+## **2. dogs**
 
-- 한 명의 사용자는 여러 개의 포인트 변동 내역을 가질 수 있음
-- 포인트는 산책, 미션, 랭킹 보상, 이벤트 등 다양한 원인으로 증감
-- 포인트는 강아지가 아닌 **사용자가 소유하는 재화**
-- 누적 포인트를 직접 저장하지 않고, **이력 기반 구조(point ledger)** 로 관리
-    - 추적성 확보
-    - 정산 및 검증 용이
-    - 포인트 정책 변경 대응에 유리
+### **테이블 설명**
+
+사용자가 등록한 반려견(강아지)의 기본 정보를 저장하는 테이블
+
+산책, 랭킹, 픽셀 점유, 헬스케어 분석 등 서비스의 핵심 기능은 반려견을 기준으로 동작
 
 ---
 
-**user (1) : walk_diaries (N)**
+### **컬럼 설명**
 
-- 한 명의 사용자는 여러 개의 산책 일지를 작성할 수 있음
-- 산책 일지는 단순 이동 기록이 아닌,
-    - 산책 메모
-    - 산책에 대한 회고
-    - 강아지 산책 만족도/감정 분석 결과 요약
-- 산책 일지는 **반려견이 아닌 사용자의 경험 기록**이라는 점에서 walk와 구분됨
-
----
-
-**user (1) : user_achievements (N)**
-
-- 한 명의 사용자는 여러 개의 업적을 가질 수 있음
-- 산책, 거리 누적, 특정 행동 달성 등을 통해 업적 획득
-- 사용자에게 장기적인 동기 부여 요소 제공을 목적으로 설계
-
----
-
-## **비고 (설계 의도)**
-
-- OAuth 기반 서비스이므로 이메일/비밀번호 컬럼은 별도로 존재하지 않음
-- 사용자는 인증 및 소유 관계의 기준 엔티티
-- 실제 게임·랭킹·점유·산책의 주체는 반려견(dog) 도메인으로 분리 설계
-
----
-
-# **2. dogs**
-
-## **테이블 설명**
-
-- 사용자가 등록한 반려견(강아지)의 기본 정보를 저장하는 테이블
-- 본 서비스의 핵심 도메인이자 주체 엔티티
-- 산책, 랭킹, 픽셀 점유, 업적, 헬스케어 분석 등
-    
-    모든 행동 및 결과 데이터는 반려견을 기준으로 연결됨
-    
-
----
-
-## **컬럼 설명**
-
-### **dog_id**
+**dog_id**
 
 - 설명 : 반려견 테이블의 PK
 - 타입 : BIGINT
-- 제약 : NOT NULL, PRIMARY KEY, AUTO_INCREMENT
+- 제약 : NOT NULL PRIMARY KEY AUTO_INCREMENT
 
----
-
-### **user_id**
-
-- 설명 : 반려견을 소유한 사용자 ID
-- 타입 : BIGINT
-- 제약 : NOT NULL
-
----
-
-### **name**
+**name**
 
 - 설명 : 반려견 이름
-- 타입 : VARCHAR(20)
+- 타입 : VARCHAR(15)
 - 제약 : NOT NULL
 
----
-
-### **breed**
+**breed**
 
 - 설명 : 반려견 견종
-- 타입 : VARCHAR(50)
-- 제약 : NULL 가능
+- 타입 : VARCHAR(20)
+- 제약 : NULL
 
----
-
-### **birth_date**
+**birth_date**
 
 - 설명 : 반려견 생년월일
 - 타입 : DATE
-- 제약 : NULL 가능
+- 제약 : NULL
 
----
-
-### **gender**
+**gender**
 
 - 설명 : 반려견 성별
 - 타입 : ENUM(‘MALE’, ‘FEMALE’)
 - 제약 : NOT NULL
 
----
-
-### **is_neutered**
+**is_neutered**
 
 - 설명 : 중성화 여부
 - 타입 : BOOLEAN
 - 제약 : NOT NULL
 - 기본값 : FALSE
 
----
-
-### **personality**
+**personality**
 
 - 설명 : 반려견 성격 유형
 - 타입 : ENUM(‘CALM’, ‘ACTIVE’, ‘FRIENDLY’, ‘SENSITIVE’, ‘AGGRESSIVE’)
-- 제약 : NULL 가능
-- 비고 :
-    - AI 추천 경로
-    - 게임 연출
-    - 피드백 메시지 생성 등에 활용 가능
+- 제약 : NULL
 
----
-
-### **profile_image_url**
+**profile_image_url**
 
 - 설명 : 반려견 프로필 이미지 URL
-- 타입 : VARCHAR(512)
-- 제약 : NULL 가능
-- 비고 : S3 Presigned URL 기반 key 저장용 컬럼
+- 타입 : VARCHAR(255)
+- 제약 : NULL
 
----
-
-### **status**
+**status**
 
 - 설명 : 반려견 상태
 - 타입 : ENUM(‘ACTIVE’, ‘DELETED’)
 - 제약 : NOT NULL
 - 기본값 : ‘ACTIVE’
-- 비고 : Soft Delete 처리용
 
----
+**dog_key**
 
-### **dog_key**
-
-- 설명 : 반려견 고유 식별 키
+- 설명 : 반려견 고유 식별 키(UUID)
 - 타입 : VARCHAR(255)
-- 제약 : NOT NULL, UNIQUE
-- 비고 :
-    - UUID 기반으로 생성 예정
-    - 반려견 정보 공유, 외부 AI 분석 연동, URL 식별자 등으로 활용 가능
+- 제약 : NOT NULL UNIQUE
 
----
-
-### **created_at**
+**created_at**
 
 - 설명 : 반려견 등록 시각
 - 타입 : DATETIME
 - 제약 : NOT NULL
 
----
-
-### **updated_at**
+**updated_at**
 
 - 설명 : 반려견 정보 수정 시각
 - 타입 : DATETIME
 - 제약 : NOT NULL
 
----
-
-### **deleted_at**
+**deleted_at**
 
 - 설명 : 반려견 삭제 처리 시각
 - 타입 : DATETIME
-- 제약 : NULL 가능
+- 제약 : NULL
+
+**user_id**
+
+- 설명 : 반려견을 소유한 사용자 ID
+- 타입 : BIGINT
+- 제약 : NOT NULL
+- 외래키 : users(user_id)
 
 ---
 
-## **관계 (Relation)**
+### **인덱스 및 제약 조건**
 
-- **user (1) : dog (1)**
-    - 현재 정책 기준 사용자 1명당 반려견 1마리만 등록 가능
-- **dog (1) : walks (N)**
-    - 반려견은 여러 산책 기록을 가질 수 있음
-- **dog (1) : pixel_ownership (N)**
-    - 반려견은 여러 픽셀(블록)을 점유할 수 있음
-- **dog (1) : expressions (N)**
-    - 산책 종료 후 감정 분석 결과 기록
-    - 매 산책마다 감정 분석 결과 생성 가능
-- **dog (1) : analysis (N)**
-    - 헬스케어 AI 분석 결과 기록
-    - 반려견은 여러 개의 헬스케어 분석 결과를 가질 수 있음
-- **dog (1) : dog_ranking (N)**
-    - 랭킹의 기준 엔티티
-    - 반려견 산책 거리 누적을 기반으로 랭킹 기능 구현
-- **dog (1) : region_dog_ranking (N)**
-    - 지역 기여도 랭킹의 기준 엔티티
-    - 반려견 산책 거리 누적을 기반으로 지역내 기여도 랭킹 기능 구현
+- UNIQUE(dog_key) : 반려견 공유 및 외부 연동 식별용
 
 ---
 
-## **비고 (설계 의도)**
+## **3. walks**
 
-- 랭킹, 게임, 점유 개념을 반려견 기준으로 통일하기 위한 설계
-- 사용자는 인증/소유 역할, 반려견은 행동/결과의 주체
-- 향후 다견 등록, 반려견 정보 공유 등 확장 고려
-- Soft Delete 적용으로 산책·랭킹·히스토리 데이터 보존 가능
+### **테이블 설명**
 
-# **3. walks**
-
-## **테이블 설명**
-
-- 반려견의 **실제 산책 1회에 대한 실행 단위 기록**을 저장하는 테이블
-- 산책의 시작/종료 시각, 이동 거리, 소요 시간 등 **정량적 산책 결과**를 관리
-- 지도 경로(`walk_points`), 픽셀 점유(`pixel_pass_events`), 랭킹 집계의 **기준 엔티티**
-- 산책에 대한 감정/헬스케어/일지는 별도 테이블에서 확장적으로 관리
-
-📌
-
-**walk는 “행동 로그의 기준점”** 이며
-
-사용자 경험 기록(`walk_diaries`)과 AI 분석(`expressions`, `behavior_analysis`)의 연결 허브 역할
+반려견의 실제 산책 1회에 대한 실행 단위 기록을 저장하는 테이블
 
 ---
 
-## **컬럼 설명**
+### **컬럼 설명**
 
-### **walk_id**
+**walk_id**
 
 - 설명 : 산책 테이블의 PK
 - 타입 : BIGINT
-- 제약 : NOT NULL, PRIMARY KEY, AUTO_INCREMENT
+- 제약 : NOT NULL PRIMARY KEY AUTO_INCREMENT
 
----
-
-### **dog_id**
-
-- 설명 : 산책을 수행한 반려견 ID
-- 타입 : BIGINT
-- 제약 : NOT NULL
-- 비고 : 산책의 주체는 사용자(user)가 아닌 반려견(dog)
-
----
-
-### **start_time**
+**start_time**
 
 - 설명 : 산책 시작 시각
 - 타입 : DATETIME
 - 제약 : NOT NULL
-- 비고 : 클라이언트에서 산책 시작 버튼을 누른 시점
 
----
-
-### **end_time**
+**end_time**
 
 - 설명 : 산책 종료 시각
 - 타입 : DATETIME
-- 제약 : NULL 가능
-- 비고 :
-    - 산책 진행 중에는 NULL
-    - 산책 종료 시 값 업데이트
+- 제약 : NULL
 
----
+**distance**
 
-### **distance_m**
-
-- 설명 : 산책 총 이동 거리
+- 설명 : 산책 총 이동 거리(m)
 - 타입 : DOUBLE
-- 제약 : NULL 가능
-- 비고 :
-    - 산책 종료 시 계산 후 저장
-    - 랭킹, 업적, 통계 집계의 핵심 지표
+- 제약 : NULL
 
----
-
-### **duration_sec**
+**duration**
 
 - 설명 : 산책 총 소요 시간(초)
 - 타입 : INT
-- 제약 : NULL 가능
-- 비고 :
-    - `end_time - start_time` 기반 계산
-    - 장시간 산책, 목표 달성 판단 등에 활용
+- 제약 : NULL
 
----
-
-### **status**
+**status**
 
 - 설명 : 산책 상태
-- 타입 : ENUM('IN_PROGRESS', 'FINISHED')
+- 타입 : ENUM(‘IN_PROGRESS’, ‘FINISHED’)
 - 제약 : NOT NULL
-- 기본값 : 'IN_PROGRESS'
-- 비고 :
-    - 산책 시작 시 `IN_PROGRESS`
-    - 종료 처리 시 `FINISHED` 로 변경
+- 기본값 : ‘IN_PROGRESS’
 
----
-
-### **created_at**
+**created_at**
 
 - 설명 : 산책 레코드 생성 시각
 - 타입 : DATETIME
 - 제약 : NOT NULL
-- 비고 : 서버 기준 기록 시각
+
+**dog_id**
+
+- 설명 : 산책을 수행한 반려견 ID
+- 타입 : BIGINT
+- 제약 : NOT NULL
+- 외래키 : dogs(dog_id)
+
+## **4. walk_points**
+
+### **테이블 설명**
+
+산책 중 반려견이 특정 블록(픽셀)을 통과한 이력을 기록하는 테이블
+
+walk_points의 GPS 좌표 데이터를 기반으로 좌표 → 픽셀 변환을 통해 생성되며,
+
+땅따먹기 점유 판단의 기준 로그 역할을 수행
 
 ---
 
-## **관계 (Relation)**
+### **컬럼 설명**
 
-### **dog (1) : walks (N)**
+**walk_point_id**
 
-- 하나의 반려견은 여러 번의 산책을 수행할 수 있음
-- 모든 산책 데이터는 반려견 기준으로 누적/집계됨
+- 설명 : 산책 좌표 테이블의 PK
+- 타입 : BIGINT
+- 제약 : NOT NULL PRIMARY KEY AUTO INCREMENT
 
----
+**latitude**
 
-### **walk (1) : walk_points (N)**
+- 설명 : 위도 좌표
+- 타입 : DOUBLE
+- 제약 : NOT NULL
 
-- 하나의 산책은 여러 개의 GPS 좌표를 가짐
-- 실제 이동 경로를 지도에 렌더링하기 위한 데이터
-- 실시간 위치 표시 및 리캡 화면에 활용
+**longitude**
 
----
+- 설명 : 경도 좌표
+- 타입 : DOUBLE
+- 제약 : NOT NULL
 
-### **walk (1) : pixel_pass_events (N)**
+**recorded_at**
 
-- 하나의 산책 동안 여러 픽셀(타일)을 통과할 수 있음
-- 픽셀 점유/침범 판정 및 게임 로직의 근거 데이터
+- 설명 : 좌표가 기록된 시각 (클라이언트 기준)
+- 타입 : DATETIME
+- 제약 : NOT NULL
+- 비고 : GPS 센서 수집 시점 기준
 
----
+**created_at**
 
-### **walk (1) : walk_mission_records (N)**
+- 설명 : 서버에 좌표가 수신되어 저장된 시각
+- 타입 : DATETIME
+- 제약 : NOT NULL
 
-- 하나의 산책에서 여러 미션이 수행될 수 있음
-- 돌발 미션, 산책 중 미션 성공/실패 이력 관리
+**walk_id**
 
----
-
-### **walk (1) : walk_diaries (0..1)**
-
-- 산책 종료 후 작성되는 사용자 산책 일지
-- 산책에 대한 회고/메모/요약 정보 관리
-- 모든 산책이 반드시 일지를 가지지는 않음
-
----
-
-### **walk (1) : expressions (0..1)**
-
-- 산책 종료 후 감정 분석 결과
-- 산책 만족도, 강아지 상태 요약에 활용
-- 산책 단위로 최대 1회 생성
+- 설명 : 해당 좌표가 속한 산책 ID
+- 타입 : BIGINT
+- 제약 : NOT NULL
+- 외래키 : walks(walk_id)
 
 ---
 
-## **비고 (설계 의도)**
+## **5. block_pass_logs**
 
-- `walks`는 **산책 도메인의 중심 테이블**
-- 위치, 게임, 랭킹, 업적, 헬스케어의 모든 기준점이 됨
-- 산책 중 실시간 데이터는 `walk_points`, `pixel_pass_events`에 위임
-- 산책 종료 후 해석/요약 데이터는 별도 테이블로 분리하여 책임 분리
-- 향후 팀 배틀, 리캡 기능에서도 **walk 기반 확장 가능**
+### **테이블 설명**
+
+산책 중 반려견이 어떤 블록을 언제 통과했는지를 기록하는 이벤트 로그 테이블
+
+walk_points의 GPS 좌표를 기반으로 좌표 → 픽셀 매핑 로직을 거쳐 생성되는 땅따먹기 규칙의 원천 로그 역할을 수행
+
+---
+
+### **컬럼 설명**
+
+**block_pass_logs_id**
+
+- 설명 : 블록 통과 로그 테이블의 PK
+- 타입 : BIGINT
+- 제약 : NOT NULL PRIMARY KEY AUTO INCREMENT
+
+---
+
+**passed_at**
+
+- 설명 : 반려견이 해당 블록을 통과한 시각
+- 타입 : DATETIME
+- 제약 : NOT NULL
+
+---
+
+**created_at**
+
+- 설명 : 블록 통과 이벤트가 서버에 기록된 시각
+- 타입 : DATETIME
+- 제약 : NOT NULL
+
+---
+
+**dog_id**
+
+- 설명 : 해당 블록을 통과한 반려견 ID
+- 타입 : BIGINT
+- 제약 : NOT NULL
+- 외래키 : dogs(dog_id)
+
+---
+
+**walk_id**
+
+- 설명 : 블록 통과가 발생한 산책 ID
+- 타입 : BIGINT
+- 제약 : NOT NULL
+- 외래키 : walks(walk_id)
+
+---
+
+**block_id**
+
+- 설명 : 통과한 블록 ID
+- 타입 : BIGINT
+- 제약 : NOT NULL
+- 외래키 : blocks(block_id)
+
+---
+
+## **6. blocks**
+
+### **테이블 설명**
+
+지도 상의 땅따먹기 시스템에서 사용되는 픽셀(블록) 단위 좌표 정보를 저장하는 테이블
+
+전체 맵을 일정한 그리드 단위로 분할한 기준 테이블로, 블록 점유·통과·랭킹 계산의 기준 좌표 역할을 수행
+
+---
+
+### **컬럼 설명**
+
+**block_id**
+
+- 설명 : 블록 테이블의 PK
+- 타입 : BIGINT
+- 제약 : NOT NULL PRIMARY KEY AUTO INCREMENT
+
+---
+
+**x**
+
+- 설명 : 블록의 X 좌표 값
+- 타입 : INT
+- 제약 : NOT NULL
+
+---
+
+**y**
+
+- 설명 : 블록의 Y 좌표 값
+- 타입 : INT
+- 제약 : NOT NULL
+
+---
+
+**created_at**
+
+- 설명 : 블록 생성 시각
+- 타입 : DATETIME
+- 제약 : NOT NULL
+
+---
+
+### **인덱스 및 제약 조건**
+
+- **UNIQUE(x, y)**
+    
+    동일 좌표 블록 중복 생성 방지
+    
+
+---
+
+## **7. block_ownership**
+
+### **테이블 설명**
+
+특정 블록을 현재 어떤 반려견이 점유하고 있는지를 저장하는 테이블
+
+block_pass_logs를 기반으로 점유 규칙에 따라 갱신
+
+블록의 현재 소유 상태만을 표현
+
+---
+
+### **컬럼 설명**
+
+**block_id**
+
+- 설명 : 점유 중인 블록 ID
+- 타입 : BIGINT
+- 제약 : NOT NULL PRIMARY KEY
+- 외래키 / 식별관계 : blocks(block_id)
+
+---
+
+**acquired_at**
+
+- 설명 : 블록 소유가 확정된 시각
+- 타입 : DATETIME
+- 제약 : NOT NULL
+
+---
+
+**last_passed_at**
+
+- 설명 : 해당 블록을 마지막으로 통과한 시각
+- 타입 : DATETIME
+- 제약 : NOT NULL
+
+---
+
+**created_at**
+
+- 설명 : 블록 점유 정보 최초 생성 시각
+- 타입 : DATETIME
+- 제약 : NOT NULL
+
+---
+
+**updated_at**
+
+- 설명 : 블록 점유 정보 마지막 갱신 시각
+- 타입 : DATETIME
+- 제약 : NOT NULL
+
+---
+
+**dog_id**
+
+- 설명 : 해당 블록을 점유 중인 반려견 ID
+- 타입 : BIGINT
+- 제약 : NOT NULL
+- 외래키 : dogs(dog_id)
+
+---
+
+## **8. point_ledger**
+
+### **테이블 설명**
+
+사용자의 포인트 증감 이력을 기록하는 테이블
+
+산책, 블록 점유, 미션 성공, 헬스케어 분석 등 모든 포인트 변화는 **이 테이블에 기록만 되고**,
+
+합산 값은 조회 시 계산하거나 캐시 테이블로 관리
+
+---
+
+### **컬럼 설명**
+
+**point_ledger_id**
+
+- 설명 : 포인트 원장 PK
+- 타입 : BIGINT
+- 제약 : NOT NULL PRIMARY KEY AUTO INCREMENT
+
+---
+
+**point_type**
+
+- 설명 : 포인트 발생 유형
+- 타입 : ENUM(‘BLOCK’, ‘MISSION’, ‘WALK’, ‘HEALTH’, ‘EXPRESSION’)
+- 제약 : NOT NULL
+- 비고 :
+    - BLOCK : 블록 점유/침범
+    - MISSION : 산책 미션
+    - WALK : 산책 완료 보상
+    - HEALTH : 헬스케어 분석
+    - EXPRESSION : 감정 분석
+
+---
+
+**point_amount**
+
+- 설명 : 포인트 증감 값
+- 타입 : INT
+- 제약 : NOT NULL
+- 비고 :
+    - 양수 : 획득
+    - 음수 : 차감
+
+---
+
+**ref_table**
+
+- 설명 : 포인트 발생 근거 테이블
+- 타입 : VARCHAR(50)
+- 제약 : NOT NULL
+
+---
+
+**ref_id**
+
+- 설명 : 근거 엔티티의 ID
+- 타입 : BIGINT
+- 제약 : NOT NULL
+- 비고 : 중복 지급 방지 및 추적용
+
+---
+
+**occurred_at**
+
+- 설명 : 실제 이벤트 발생 시각
+- 타입 : DATETIME
+- 제약 : NOT NULL
+
+---
+
+**created_at**
+
+- 설명 : 포인트 원장 기록 시각
+- 타입 : DATETIME
+- 제약 : NOT NULL
+
+---
+
+**user_id**
+
+- 설명 : 포인트를 소유한 사용자 ID
+- 타입 : BIGINT
+- 제약 : NOT NULL
+- 외래키 : users(user_id)
+
+---
+
+## **9. dog_rank**
+
+### **테이블 설명**
+
+반려견 단위의 개인 거리 랭킹을 저장하는 테이블
+
+특정 기간 동안 반려견이 산책을 통해 이동한 총 거리를 기준으로 전체 반려견 중 순위를 산정한 결과를 저장
+
+랭킹은 실시간 계산이 아닌, 주기적 집계 결과를 기록
+
+---
+
+### **컬럼 설명**
+
+**dog_rank_id**
+
+- 설명 : 개인 거리 랭킹 테이블의 PK
+- 타입 : BIGINT
+- 제약 : NOT NULL PRIMARY KEY AUTO INCREMENT
+
+**period_type**
+
+- 설명 : 랭킹 집계 기간 타입
+- 타입 : ENUM('MONTH', 'YEAR')
+- 제약 : NOT NULL
+
+**period_value**
+
+- 설명 : 집계 대상 기간 값
+- 타입 : VARCHAR(7)
+- 제약 : NOT NULL
+- 비고 :
+    - MONTH : YYYY-MM
+    - YEAR : YYYY
+
+**total_distance**
+
+- 설명 : 해당 기간 동안 반려견의 총 이동 거리(m)
+- 타입 : DOUBLE
+- 제약 : NOT NULL
+
+**ranking**
+
+- 설명 : 해당 기간 개인 랭킹 순위
+- 타입 : INT
+- 제약 : NOT NULL
+
+**created_at**
+
+- 설명 : 랭킹 집계 결과 생성 시각
+- 타입 : DATETIME
+- 제약 : NOT NULL
+
+**dog_id**
+
+- 설명 : 랭킹 대상 반려견 ID
+- 타입 : BIGINT
+- 제약 : NOT NULL
+- 외래키 : dogs(dog_id)
+
+---
+
+## **10. region_rank**
+
+### **테이블 설명**
+
+지역 단위 전체 거리 랭킹을 저장하는 테이블
+
+특정 기간 동안 하나의 지역에서 발생한
+
+전체 산책 거리의 총합을 기준으로 지역 간 순위를 기록한다.
+
+---
+
+### **컬럼 설명**
+
+**region_rank_id**
+
+- 설명 : 지역 랭킹 테이블의 PK
+- 타입 : BIGINT
+- 제약 : NOT NULL PRIMARY KEY AUTO INCREMENT
+
+**period_type**
+
+- 설명 : 랭킹 집계 기간 타입
+- 타입 : ENUM('MONTH', 'YEAR')
+- 제약 : NOT NULL
+
+**period_value**
+
+- 설명 : 집계 대상 기간 값
+- 타입 : VARCHAR(7)
+- 제약 : NOT NULL
+- 비고 :
+    - MONTH : YYYY-MM
+    - YEAR : YYYY
+
+**region**
+
+- 설명 : 지역명
+- 타입 : VARCHAR(50)
+- 제약 : NOT NULL
+
+**total_distance**
+
+- 설명 : 해당 기간 지역 전체 이동 거리 합계(m)
+- 타입 : DOUBLE
+- 제약 : NOT NULL
+
+**ranking**
+
+- 설명 : 해당 기간 지역 랭킹 순위
+- 타입 : INT
+- 제약 : NOT NULL
+
+**created_at**
+
+- 설명 : 랭킹 집계 결과 생성 시각
+- 타입 : DATETIME
+- 제약 : NOT NULL
+
+---
+
+## **11. region_dog_rank**
+
+### **테이블 설명**
+
+특정 지역 내에서 반려견(사용자)이 기여한 거리 기준 랭킹을 저장하는 테이블
+
+지역 전체 이동 거리 대비
+
+각 반려견의 기여도를 계산하여 지역 내 순위를 산정한다.
+
+---
+
+### **컬럼 설명**
+
+**region_user_rank_id**
+
+- 설명 : 지역 내 반려견 기여 랭킹 테이블의 PK
+- 타입 : BIGINT
+- 제약 : NOT NULL PRIMARY KEY
+
+**period_type**
+
+- 설명 : 랭킹 집계 기간 타입
+- 타입 : ENUM('MONTH', 'YEAR')
+- 제약 : NOT NULL
+
+**period_value**
+
+- 설명 : 집계 대상 기간 값
+- 타입 : VARCHAR(7)
+- 제약 : NOT NULL
+- 비고 :
+    - MONTH : YYYY-MM
+    - YEAR : YYYY
+
+**region**
+
+- 설명 : 지역명
+- 타입 : VARCHAR(50)
+- 제약 : NOT NULL
+
+**dog_distance**
+
+- 설명 : 해당 기간 해당 지역에서 반려견이 이동한 거리(m)
+- 타입 : DOUBLE
+- 제약 : NOT NULL
+
+**contribution_rate**
+
+- 설명 : 지역 전체 이동 거리 대비 기여율
+- 타입 : DOUBLE
+- 제약 : NOT NULL
+
+**ranking**
+
+- 설명 : 해당 지역 내 반려견 랭킹 순위
+- 타입 : INT
+- 제약 : NOT NULL
+
+**created_at**
+
+- 설명 : 랭킹 집계 결과 생성 시각
+- 타입 : DATETIME
+- 제약 : NOT NULL
+
+**dog_id**
+
+- 설명 : 랭킹 대상 반려견 ID
+- 타입 : BIGINT
+- 제약 : NOT NULL
+- 외래키 : dogs(dog_id)
+
+## **12. walk_diaries**
+
+### **테이블 설명**
+
+산책이 종료된 이후 사용자가 작성하는 산책 일지(콘텐츠)를 저장하는 테이블
+
+산책 기록(walks)과 1:1로 연결되며,
+
+사용자의 감정 표현 및 산책 회고용 콘텐츠로 활용된다.
+
+---
+
+### **컬럼 설명**
+
+**walk_diary_id**
+
+- 설명 : 산책 일지 테이블의 PK
+- 타입 : BIGINT
+- 제약 : NOT NULL PRIMARY KEY
+
+**memo**
+
+- 설명 : 산책에 대한 사용자 기록
+- 타입 : TEXT
+- 제약 : NULL
+
+**created_at**
+
+- 설명 : 산책 일지 작성 시각
+- 타입 : DATETIME
+- 제약 : NOT NULL
+
+**user_id**
+
+- 설명 : 산책 일지를 작성한 사용자 ID
+- 타입 : BIGINT
+- 제약 : NOT NULL
+- 외래키 : users(user_id)
+
+**walk_id**
+
+- 설명 : 해당 산책 일지가 참조하는 산책 ID
+- 타입 : BIGINT
+- 제약 : NOT NULL
+- 외래키 : walks(walk_id)
+
+**expression_id**
+
+- 설명 : 산책과 연관된 감정 분석 결과 ID
+- 타입 : BIGINT
+- 제약 : NULL
+- 외래키 : expressions(expression_id)
+
+---
+
+## **13. analysis**
+
+### **테이블 설명**
+
+반려견의 보행 영상을 기반으로 수행된 헬스케어 AI 분석 결과를 저장하는 테이블
+
+슬개골, 보행 안정성, 균형 등 다양한 지표에 대한 정량 점수와 정성 설명을 함께 보관
+
+---
+
+### **컬럼 설명**
+
+**analysis_id**
+
+- 설명 : 헬스케어 분석 테이블의 PK
+- 타입 : BIGINT
+- 제약 : NOT NULL PRIMARY KEY AUTO INCREMENT
+
+**video_url**
+
+- 설명 : 분석에 사용된 원본 영상 S3 URL
+- 타입 : VARCHAR(512)
+- 제약 : NOT NULL
+
+**patella_risk_score**
+
+- 설명 : 슬개골 위험 점수
+- 타입 : INT
+- 제약 : NOT NULL
+
+**patella_risk_desc**
+
+- 설명 : 슬개골 위험도 분석 설명
+- 타입 : TEXT
+- 제약 : NOT NULL
+
+**gait_balance_score**
+
+- 설명 : 좌우 보행 균형 점수
+- 타입 : INT
+- 제약 : NOT NULL
+
+**gait_balance_desc**
+
+- 설명 : 좌우 보행 균형 분석 설명
+- 타입 : TEXT
+- 제약 : NOT NULL
+
+**knee_mobility_score**
+
+- 설명 : 무릎 관절 가동성 점수
+- 타입 : INT
+- 제약 : NOT NULL
+
+**knee_mobility_desc**
+
+- 설명 : 무릎 관절 가동성 분석 설명
+- 타입 : TEXT
+- 제약 : NOT NULL
+
+**gait_stability_score**
+
+- 설명 : 보행 안정성 점수
+- 타입 : INT
+- 제약 : NOT NULL
+
+**gait_stability_desc**
+
+- 설명 : 보행 안정성 분석 설명
+- 타입 : TEXT
+- 제약 : NOT NULL
+
+**gait_rhythm_score**
+
+- 설명 : 보행 리듬 점수
+- 타입 : INT
+- 제약 : NOT NULL
+
+**gait_rhythm_desc**
+
+- 설명 : 보행 리듬 분석 설명
+- 타입 : TEXT
+- 제약 : NOT NULL
+
+**ai_feedback**
+
+- 설명 : AI 종합 피드백 메시지
+- 타입 : TEXT
+- 제약 : NOT NULL
+
+**analysis_model**
+
+- 설명 : 분석에 사용된 AI 모델 이름
+- 타입 : VARCHAR(50)
+- 제약 : NOT NULL
+
+**created_at**
+
+- 설명 : 분석 결과 생성 시각
+- 타입 : DATETIME
+- 제약 : NOT NULL
+
+**dog_id**
+
+- 설명 : 분석 대상 반려견 ID
+- 타입 : BIGINT
+- 제약 : NOT NULL
+- 외래키 : dogs(dog_id)
+
+---
+
+## **14. expressions**
+
+### **테이블 설명**
+
+산책 또는 헬스케어 분석 결과를 기반으로 생성된 반려견의 감정 상태 분석 결과를 저장하는 테이블
+
+수치 기반 감정 데이터와 요약 메시지를 함께 제공
+
+---
+
+### **컬럼 설명**
+
+**expression_id**
+
+- 설명 : 감정 분석 테이블의 PK
+- 타입 : BIGINT
+- 제약 : NOT NULL PRIMARY KEY AUTO INCREMENT
+
+**happiness**
+
+- 설명 : 행복도 수치
+- 타입 : DOUBLE
+- 제약 : NOT NULL
+
+**aggro**
+
+- 설명 : 공격성(화남) 수치
+- 타입 : DOUBLE
+- 제약 : NOT NULL
+
+**sadness**
+
+- 설명 : 슬픔 수치
+- 타입 : DOUBLE
+- 제약 : NOT NULL
+
+**boring**
+
+- 설명 : 지루함 수치
+- 타입 : DOUBLE
+- 제약 : NOT NULL
+
+**comfort**
+
+- 설명 : 편안함 수치
+- 타입 : DOUBLE
+- 제약 : NOT NULL
+
+**message**
+
+- 설명 : 감정 분석 요약 메시지
+- 타입 : TEXT
+- 제약 : NOT NULL
+
+**expressions_image_url**
+
+- 설명 : 감정 분석 기준 이미지 URL
+- 타입 : VARCHAR(255)
+- 제약 : NULL
+
+**created_at**
+
+- 설명 : 감정 분석 결과 생성 시각
+- 타입 : DATETIME
+- 제약 : NOT NULL
+
+**dog_id**
+
+- 설명 : 감정 분석 대상 반려견 ID
+- 타입 : BIGINT
+- 제약 : NOT NULL
+- 외래키 : dogs(dog_id)
+
+---
+
+## **15. achievements**
+
+### **테이블 설명**
+
+서비스 내에서 획득 가능한 업적 정의 정보를 저장하는 테이블
+
+거리, 산책 횟수, 블록 점유, 포인트 등
+
+다양한 기준에 따른 업적 메타데이터를 관리한다.
+
+---
+
+### **컬럼 설명**
+
+**achievement_id**
+
+- 설명 : 업적 테이블의 PK
+- 타입 : BIGINT
+- 제약 : NOT NULL PRIMARY KEY AUTO INCREMENT
+
+**code**
+
+- 설명 : 업적 내부 식별 코드
+- 타입 : VARCHAR(50)
+- 제약 : NOT NULL
+- UNIQUE
+
+**title**
+
+- 설명 : 업적 이름
+- 타입 : VARCHAR(100)
+- 제약 : NOT NULL
+
+**description**
+
+- 설명 : 업적 설명 문구
+- 타입 : VARCHAR(255)
+- 제약 : NOT NULL
+
+**category**
+
+- 설명 : 업적 분류
+- 타입 : VARCHAR(50)
+- 제약 : NOT NULL
+
+**icon_url**
+
+- 설명 : 업적 아이콘 이미지 URL
+- 타입 : VARCHAR(255)
+- 제약 : NULL
+
+**created_at**
+
+- 설명 : 업적 생성 시각
+- 타입 : DATETIME
+- 제약 : NOT NULL
+
+---
+
+## **16. missions**
+
+### **테이블 설명**
+
+산책 중 수행할 수 있는 미션 정의 정보를 저장하는 테이블
+
+난이도 및 보상 포인트를 기준으로
+
+다양한 산책 참여 요소를 제공한다.
+
+---
+
+### **컬럼 설명**
+
+**mission_id**
+
+- 설명 : 산책 미션 테이블의 PK
+- 타입 : BIGINT
+- 제약 : NOT NULL PRIMARY KEY AUTO INCREMENT
+
+**title**
+
+- 설명 : 미션 제목
+- 타입 : VARCHAR(50)
+- 제약 : NOT NULL
+
+**description**
+
+- 설명 : 미션 설명
+- 타입 : TEXT
+- 제약 : NOT NULL
+
+**mission_difficulty**
+
+- 설명 : 미션 난이도
+- 타입 : ENUM('EASY', 'MEDIUM', 'HARD')
+- 제약 : NOT NULL
+
+**reward_point**
+
+- 설명 : 미션 성공 시 지급 포인트
+- 타입 : INT
+- 제약 : NOT NULL
+
+**created_at**
+
+- 설명 : 미션 생성 시각
+- 타입 : DATETIME
+- 제약 : NOT NULL
+
+---
+
+## **17. mission_records**
+
+### **테이블 설명**
+
+산책 중 특정 미션의 수행 결과를 기록하는 테이블
+
+미션 성공/실패 여부 및 결과 메시지를 저장한다.
+
+---
+
+### **컬럼 설명**
+
+**mission_record_id**
+
+- 설명 : 미션 수행 기록 테이블의 PK
+- 타입 : BIGINT
+- 제약 : NOT NULL PRIMARY KEY AUTO INCREMENT
+
+**status**
+
+- 설명 : 미션 수행 결과 상태
+- 타입 : ENUM('SUCCESS', 'FAIL')
+- 제약 : NOT NULL
+
+**submitted_at**
+
+- 설명 : 미션 결과 제출 시각
+- 타입 : DATETIME
+- 제약 : NOT NULL
+
+**message**
+
+- 설명 : 미션 성공 또는 실패 사유 메시지
+- 타입 : TEXT
+- 제약 : NULL
+
+**mission_image_url**
+
+- 설명 : 미션 수행 증빙 이미지 URL
+- 타입 : VARCHAR(255)
+- 제약 : NULL
+
+**mission_id**
+
+- 설명 : 수행한 미션 ID
+- 타입 : BIGINT
+- 제약 : NOT NULL
+- 외래키 : walk_missions(mission_id)
+
+**walk_id**
+
+- 설명 : 미션이 수행된 산책 ID
+- 타입 : BIGINT
+- 제약 : NOT NULL
+- 외래키 : walks(walk_id)
+
+---
+
+## **18. user_achievements**
+
+### **테이블 설명**
+
+사용자가 특정 업적을 실제로 획득한 이력을 저장하는 테이블
+
+업적 정의 테이블(achievements)과 사용자(users)를 연결하는 매핑 테이블로,
+
+각 업적은 사용자당 1회만 획득 가능하다.
+
+업적 획득 시점 기록 및
+
+업적 목록/히스토리 조회의 기준 데이터로 활용된다.
+
+---
+
+### **컬럼 설명**
+
+**user_achievement_id**
+
+- 설명 : 유저 업적 테이블의 PK
+- 타입 : BIGINT
+- 제약 : NOT NULL PRIMARY KEY AUTO INCREMENT
+
+**achieved_at**
+
+- 설명 : 업적을 획득한 시각
+- 타입 : DATETIME
+- 제약 : NOT NULL
+
+**user_id**
+
+- 설명 : 업적을 획득한 사용자 ID
+- 타입 : BIGINT
+- 제약 : NOT NULL
+- 외래키 : users(user_id)
+
+**achievement_id**
+
+- 설명 : 획득한 업적 ID
+- 타입 : BIGINT
+- 제약 : NOT NULL
+- 외래키 : achievements(achievement_id)
+
+---
+
+### **제약 조건**
+
+- 사용자(user_id)는 동일한 업적(achievement_id)을 **중복 획득할 수 없음**
