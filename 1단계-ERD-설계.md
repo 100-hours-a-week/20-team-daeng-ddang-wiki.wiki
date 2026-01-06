@@ -65,6 +65,11 @@ OAuth(카카오) 로그인 기반 서비스로, 사용자는 인증 및 반려�
 ### 제약 조건 및 인덱스 조건
 
 - UNIQUE(kakao_user_id) : 동일 카카오 계정 중복 가입 방지
+- IDX_USERS_REGION
+    - 컬럼 : region
+    - 이유
+        - 지역별 랭킹 집계 시 사용자 → 반려견 → 산책 데이터 조인의 출발점
+        - 지역 단위 통계 및 랭킹 집계 성능 개선
 
 ---
 
@@ -172,6 +177,16 @@ OAuth(카카오) 로그인 기반 서비스로, 사용자는 인증 및 반려�
 ### **인덱스 및 제약 조건**
 
 - UNIQUE(dog_key) : 반려견 공유 및 외부 연동 식별용
+- IDX_DOGS_USER_ID
+    - 컬럼 : user_id
+    - 이유
+        - 특정 사용자가 소유한 반려견 목록 조회 빈번
+        - 사용자 → 반려견 관계 탐색 성능 개선
+- IDX_DOGS_STATUS
+    - 컬럼 : status
+    - 이유
+        - Soft Delete 구조
+        - ACTIVE 상태 반려견만 조회하는 케이스 다수
 
 ---
 
@@ -235,6 +250,16 @@ OAuth(카카오) 로그인 기반 서비스로, 사용자는 인증 및 반려�
 - 제약 : NOT NULL
 - 외래키 : dogs(dog_id)
 
+---
+
+### 인덱스 및 제약 조건
+
+- IDX_WALKS_DOG_ID_START_TIME
+    - 컬럼 : (dog_id, start_time)
+    - 이유
+        - 월별 / 연별 산책 거리 집계
+        - 랭킹 및 통계 배치 작업에서 기간 필터링 성능 확보
+
 ## **4. walk_points**
 
 ### **테이블 설명**
@@ -288,6 +313,8 @@ walk_points의 GPS 좌표 데이터를 기반으로 좌표 → 픽셀 변환을 
 - 외래키 : walks(walk_id)
 
 ---
+
+### 인덱스 및 제약조건
 
 ## **5. block_pass_logs**
 
@@ -351,6 +378,14 @@ walk_points의 GPS 좌표를 기반으로 좌표 → 픽셀 매핑 로직을 거
 - 외래키 : blocks(block_id)
 
 ---
+
+### 인덱스 및 제약조건
+
+- IDX_BLOCK_PASS_LOGS_BLOCK_ID_PASSED_AT
+    - 컬럼 : (block_id, passed_at)
+    - 이유
+        - 최근 통과 시간 기준 블록 점유 판단
+        - 침범 / 유지 / 탈환 규칙 계산 최적화
 
 ## **6. blocks**
 
@@ -469,6 +504,14 @@ block_pass_logs를 기반으로 점유 규칙에 따라 갱신
 
 ---
 
+### 인덱스 및 제약조건
+
+- IDX_BLOCK_OWNERSHIP_DOG_ID
+    - 컬럼 : dog_id
+    - 이유
+        - 반려견이 현재 점유 중인 블록 목록 조회
+        - 지도 렌더링 및 점유 영역 계산
+
 ## **8. point_ledger**
 
 ### **테이블 설명**
@@ -558,6 +601,14 @@ block_pass_logs를 기반으로 점유 규칙에 따라 갱신
 
 ---
 
+### 인덱스 및 제약조건
+
+- IDX_POINT_LEDGER_USER_ID
+    - 컬럼 : user_id
+    - 이유
+        - 사용자 포인트 내역 조회 (마이페이지)
+        - 빈번하게 일어나는 사용자 포인트 내역 조회 최적화 가능
+
 ## **9. dog_rank**
 
 ### **테이블 설명**
@@ -620,6 +671,19 @@ block_pass_logs를 기반으로 점유 규칙에 따라 갱신
 
 ---
 
+### 인덱스 및 제약조건
+
+- IDX_DOG_RANK_PERIOD_TYPE_VALUE
+    - 컬럼 : (period_type, period_value)
+    - 이유
+        - 월별 / 연별 랭킹 조회 시 필터 조건
+        - 랭킹 페이지 진입 시 필수
+- IDX_DOG_RANK_RANKING
+    - 컬럼 : ranking
+    - 이유
+        - 상위 N위 랭킹 조회
+        - TOP 10 / TOP 100 조회 최적화
+
 ## **10. region_rank**
 
 ### **테이블 설명**
@@ -680,6 +744,18 @@ block_pass_logs를 기반으로 점유 규칙에 따라 갱신
 - 제약 : NOT NULL
 
 ---
+
+### 인덱스 및 제약조건
+
+- IDX_REGION_RANK_PERIOD_TYPE_VALUE
+    - 컬럼 : (period_type, period_value)
+    - 이유
+        - 기간별 지역 랭킹 조회
+        - 월간 / 연간 랭킹 분리 처리
+- IDX_REGION_RANK_RANKING
+    - 컬럼 : ranking
+    - 이유
+        - 지역 랭킹 상위 순위 조회 최적화
 
 ## **11. region_dog_rank**
 
@@ -753,6 +829,20 @@ block_pass_logs를 기반으로 점유 규칙에 따라 갱신
 - 제약 : NOT NULL
 - 외래키 : dogs(dog_id)
 
+---
+
+### 인덱스 및 제약조건
+
+- IDX_REGION_DOG_RANK_PERIOD_REGION
+    - 컬럼 : (period_type, period_value, region)
+    - 이유
+        - 특정 기간 + 특정 지역 기준 반려견 랭킹 조회
+        - 지역 상세 랭킹 페이지 핵심 인덱스
+- IDX_REGION_DOG_RANK_RANKING
+    - 컬럼 : ranking
+    - 이유
+        - 해당 지역 내 TOP N 반려견 조회
+
 ## **12. walk_diaries**
 
 ### **테이블 설명**
@@ -807,6 +897,15 @@ block_pass_logs를 기반으로 점유 규칙에 따라 갱신
 - 외래키 : expressions(expression_id)
 
 ---
+
+### 인덱스 및 제약조건
+
+- **IDX_WALK_DIARIES_USER_CREATED_AT**
+    - 컬럼 : (user_id, created_at)
+    - 이유
+        - 사용자 기준 산책 일지 목록 조회
+        - 캘린더 화면에서 날짜순 산책 일지 조회
+        - 최신 일지 정렬 조회 성능 최적화
 
 ## **13. analysis**
 
@@ -918,6 +1017,15 @@ block_pass_logs를 기반으로 점유 규칙에 따라 갱신
 - 외래키 : dogs(dog_id)
 
 ---
+
+### 인덱스 및 제약조건
+
+- **IDX_ANALYSIS_DOG_CREATED_AT**
+    - 컬럼 : (dog_id, created_at)
+    - 이유
+        - 반려견 기준 헬스케어 분석 이력 조회
+        - 반려견 상세 페이지에서 분석 결과를 최신순으로 조회
+        - 기간별(월/연) 헬스케어 기록 필터링
 
 ## **14. expressions**
 
