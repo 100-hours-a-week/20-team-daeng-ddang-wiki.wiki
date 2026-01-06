@@ -122,7 +122,8 @@ deploy |
 <br />
 
 ## ERD
-> [ERD](https://www.erdcloud.com/d/CMYYKPXucAcRvyxFw)
+> 
+- [ERD](https://www.erdcloud.com/d/CMYYKPXucAcRvyxFw)
 - [ERD 기능 정의서](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/1%EB%8B%A8%EA%B3%84-ERD-%EC%84%A4%EA%B3%84)
 
 <br />
