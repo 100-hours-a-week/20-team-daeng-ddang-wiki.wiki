@@ -1,7 +1,9 @@
 # ERD
 
 [ERD Cloud](https://www.erdcloud.com/d/8PAoW5ou5TrABMmwu)
-<img src="https://github.com/user-attachments/assets/61c83311-a300-4b11-9f26-167b877eab00" width="100%" />
+
+<img src="https://github.com/user-attachments/assets/deea1334-7cdb-41af-9ea1-16ea08143c6b"
+     width="100%" />
 
 
 # ERD 기능 설명
@@ -1614,3 +1616,9 @@ AI가 선택·생성한 이미지의 presigned-key(URL) 만 저장
     - 이유
         - 사용 가능한 지역만 조회
         - 비활성 지역 필터링
+---
+- IDX_DOG_DISEASES_DOG_ID
+    - 컬럼 : dog_id
+    - 이유
+        - 반려견 상세 조회 시 현재 질병 목록 조회
+        - 헬스케어 결과, 리캡 생성 시 반려견 → 질병 정보 접근 최적화
