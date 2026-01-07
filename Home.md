@@ -218,7 +218,7 @@
 <br>
 
 ## API 명세서
-- [Google Sheet](#)
+- [Google Sheet](https://docs.google.com/spreadsheets/d/1bLjLezC4-XIqviSz4H0t9BAwv7pYo1nnQeeSBlXi0kA/edit?gid=1352995101#gid=1352995101)
 
 <br>
 
