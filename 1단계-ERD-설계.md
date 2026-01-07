@@ -1,6 +1,6 @@
 ## ERD Cloud
 
-[ERD Cloud](https://www.erdcloud.com/d/CMYYKPXucAcRvyxFw)
+[ERD Cloud](https://www.erdcloud.com/d/8PAoW5ou5TrABMmwu)
 
 ## **1. users**
 
