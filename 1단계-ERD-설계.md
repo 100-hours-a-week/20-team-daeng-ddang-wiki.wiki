@@ -1388,12 +1388,12 @@ block_pass_logs를 기반으로 점유 규칙에 따라 갱신
 
 ---
 
-**dog_id**
+**user_id**
 
-- 설명 : 리캡 대상 반려견 ID
+- 설명 : 리캡 대상 사용자 ID
 - 타입 : BIGINT
 - 제약 : NOT NULL
-- 외래키 : dogs(dog_id)
+- 외래키 : users(user_id)
 
 ---
 
