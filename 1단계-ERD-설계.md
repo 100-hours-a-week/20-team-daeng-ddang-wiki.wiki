@@ -2,6 +2,8 @@
 
 [ERD Cloud](https://www.erdcloud.com/d/8PAoW5ou5TrABMmwu)
 
+# ERD 기능 설명
+
 ## **1. users**
 
 ### **테이블 설명**
