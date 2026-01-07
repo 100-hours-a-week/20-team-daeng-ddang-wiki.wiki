@@ -1,6 +1,5 @@
 ## ERD
 [ERD Cloud] (https://www.erdcloud.com/d/CMYYKPXucAcRvyxFw)
-<img width="12000" height="2142" alt="ktb-20-daeng-ddang-erd (1)" src="https://github.com/user-attachments/assets/e6fbd457-4d61-494a-999a-39b38cd65438" />
 
 
 ## **1. users**
