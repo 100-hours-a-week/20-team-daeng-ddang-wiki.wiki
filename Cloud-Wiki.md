@@ -10,5 +10,6 @@
 
 # 클라우드 담당
 
-[Comi(박경미)](https://github.com/kmi0817)
-[Danny(곽희상)](https://github.com/KWAKMANBO)
+### [Comi(박경미)](https://github.com/kmi0817)
+
+### [Danny(곽희상)](https://github.com/KWAKMANBO)
