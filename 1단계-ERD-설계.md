@@ -132,11 +132,11 @@ OAuth(카카오) 로그인 기반 서비스로, 사용자는 인증 및 반려�
 - 제약 : NOT NULL
 - 기본값 : FALSE
 
-**personality**
+**weight**
 
-- 설명 : 반려견 성격 유형
-- 타입 : ENUM(‘CALM’, ‘ACTIVE’, ‘FRIENDLY’, ‘SENSITIVE’, ‘AGGRESSIVE’)
-- 제약 : NULL
+- 설명 : 반려견 몸무게
+- 타입 : FLOAT
+- 제약 : NOT NULL
 
 **profile_image_url**
 
