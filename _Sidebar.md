@@ -1,0 +1,42 @@
+<!-- _Sidebar.md -->
+
+### [Home](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki)
+
+---
+
+### [개발 위키](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki)
+- [BE WIKI](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/%F0%9F%96%A5%EF%B8%8F-Backend-Wiki)
+- [FE WIKI](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/%F0%9F%93%B1Frontend-Wiki)
+- [AI WIKI](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/AI-Wiki)
+- [CLOUD WIKI](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki)
+
+---
+
+### [Backend](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/%F0%9F%96%A5%EF%B8%8F-Backend-Wiki)
+- [Backend ‐ ERD 설계](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/1%EB%8B%A8%EA%B3%84-ERD-%EC%84%A4%EA%B3%84)
+
+---
+
+### [Frontend](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/%F0%9F%93%B1Frontend-Wiki)
+- [Frontend - 기술 스택 선정](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/1%EB%8B%A8%EA%B3%84%E2%80%90%EA%B8%B0%EC%88%A0%E2%80%90%EC%8A%A4%ED%83%9D%E2%80%90%EC%84%A0%EC%A0%95)
+
+---
+
+### [AI](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/AI-Wiki)
+
+---
+
+### [Cloud]()
+- [Cloud - 빅뱅 수동 배포](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/1%EB%8B%A8%EA%B3%84-%EB%B9%85%EB%B1%85-%EC%88%98%EB%8F%99-%EB%B0%B0%ED%8F%AC)
+- [Cloud - CI 파이프라인 구축](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/2%EB%8B%A8%EA%B3%84-CI-%ED%8C%8C%EC%9D%B4%ED%94%84%EB%9D%BC%EC%9D%B8-%EA%B5%AC%EC%B6%95)
+---
+
+### 🔄 애자일 프로세스
+- [Vision](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/Vision)
+- [Roadmap](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/Roadmap)
+- [Product‐Backlog](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/Product-Backlog)
+- [Release‐Planning](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/Release-Planning)
+- [Sprint‐Planning](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/Sprint-Planning-Template)
+- [Sprint‐Backlog](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/Sprint-Backlog-Template)
+- [Review](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/Review-Template)
+- [Retrospective](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/Retrospective-Template)
