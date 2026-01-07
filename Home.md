@@ -153,7 +153,7 @@
 | 분류 | 기술 |
 |------|------|
 | Frontend | React / TypeScript / vite / Map SDK |
-| Backend | Jave 21 / Spring Boot / Spring Data JPA /Spring Security / Spring Webflux |
+| Backend | Jave 21 / Spring Boot / Spring Data JPA / Spring Security / Spring Webflux |
 | Infra / DevOps | Docker / Docker Compose / AWS EC2 / AWS RDS / Nginx / GCP |
 | AI | FastAPI / PyTorch / Python / TensorFlow |
 
