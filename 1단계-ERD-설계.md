@@ -1622,3 +1622,119 @@ AI가 선택·생성한 이미지의 presigned-key(URL) 만 저장
     - 이유
         - 반려견 상세 조회 시 현재 질병 목록 조회
         - 헬스케어 결과, 리캡 생성 시 반려견 → 질병 정보 접근 최적화
+
+---
+## **22. dog_diseases**
+
+### **테이블 설명**
+
+반려견이 현재 가지고 있는 질병 정보를 저장하는 테이블
+
+---
+
+### **컬럼 설명**
+
+**dog_disease_id**
+
+- 설명 : 반려견 질병 테이블의 PK
+- 타입 : BIGINT
+- 제약 : NOT NULL PRIMARY KEY AUTO_INCREMENT
+
+---
+
+**name**
+
+- 설명 : 질병 이름
+- 타입 : VARCHAR(50)
+- 제약 : NOT NULL
+
+---
+
+**description**
+
+- 설명 : 질병 간단 설명
+- 타입 : VARCHAR(255)
+- 제약 : NULL
+
+---
+
+**created_at**
+
+- 설명 : 질병 정보 등록 시각
+- 타입 : DATETIME
+- 제약 : NOT NULL
+
+---
+
+**dog_id**
+
+- 설명 : 질병을 가진 반려견 ID
+- 타입 : BIGINT
+- 제약 : NULL
+- 외래키 : dogs(dog_id)
+
+---
+
+### **인덱스 및 제약조건**
+
+- IDX_DOG_DISEASES_DOG_ID
+    - 컬럼 : dog_id
+    - 이유
+        - 반려견 상세 조회 시 현재 질병 목록 조회
+        - 헬스케어 결과, 리캡 생성 시 반려견 → 질병 정보 접근 최적화
+
+---
+## **23. personality**
+
+### **테이블 설명**
+
+반려견의 대표 성격 정보를 저장하는 테이블
+
+---
+
+### **컬럼 설명**
+
+**personality_id**
+
+- 설명 : 반려견 성격 테이블의 PK
+- 타입 : BIGINT
+- 제약 : NOT NULL PRIMARY KEY AUTO_INCREMENT
+
+---
+
+**description**
+
+- 설명 : 반려견 성격 설명
+- 타입 : VARCHAR(20)
+- 제약 : NOT NULL
+- 비고 :
+    - 예: 활발함, 차분함, 예민함 등
+
+---
+
+**created_at**
+
+- 설명 : 성격 정보 등록 시각
+- 타입 : DATETIME
+- 제약 : NOT NULL
+
+---
+
+**dog_id**
+
+- 설명 : 성격이 지정된 반려견 ID
+- 타입 : BIGINT
+- 제약 : NOT NULL
+- 외래키 : dogs(dog_id)
+
+---
+
+### **인덱스 및 제약조건**
+
+- IDX_PERSONALITY_DOG_ID
+    - 컬럼 : dog_id
+    - 이유
+        - 반려견 프로필 조회 시 성격 정보 즉시 조회
+        - dogs → personality 단방향 조회 최적화
+
+---
