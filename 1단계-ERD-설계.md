@@ -339,8 +339,9 @@ walk_points의 GPS 좌표 데이터를 기반으로 좌표 → 픽셀 변환을 
 
 ### 확장 및 개선방향
 
-산책 중 일정 주기로 GPS 좌표가 수집되기 때문에 walk_points 테이블에는 짧은 시간에 다량의 INSERT가 발생할 수 있다. 
-실시간 단건 INSERT 대신, 애플리케이션 레벨에서 좌표 데이터를 임시 버퍼링한 후 Spring Batch 기반의 배치 INSERT 또는 JDBC batch insert를 통해 DB 부하를 완화하는 구조를 고려
+- 산책 중 일정 주기로 GPS 좌표가 수집되기 때문에 walk_points 테이블에는 짧은 시간에 다량의 INSERT가 발생할 수 있다. 
+- 실시간 단건 INSERT 대신, 애플리케이션 레벨에서 좌표 데이터를 임시 버퍼링한 후 Spring Batch 기반의 배치 INSERT 또는 JDBC batch insert를 통해 DB 부하를 완화하는 구조를 고려
+
 ---
 
 ## **5. block_pass_logs**
