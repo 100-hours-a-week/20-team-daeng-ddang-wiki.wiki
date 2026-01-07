@@ -42,3 +42,4 @@
 - [Sprint‐Backlog](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/Sprint-Backlog-Template)
 - [Review](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/Review-Template)
 - [Retrospective](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/Retrospective-Template)
+---
