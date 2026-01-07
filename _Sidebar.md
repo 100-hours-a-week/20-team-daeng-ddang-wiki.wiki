@@ -23,7 +23,7 @@
 ---
 
 ### [AI](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/AI-Wiki)
-[AI - 3주차 과제](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/3%EC%A3%BC%EC%B0%A8-%EA%B3%BC%EC%A0%9C)
+- [AI - 3주차 과제](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/3%EC%A3%BC%EC%B0%A8-%EA%B3%BC%EC%A0%9C)
 
 ---
 
