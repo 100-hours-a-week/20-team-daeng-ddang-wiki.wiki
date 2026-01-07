@@ -1,7 +1,8 @@
 # ERD
 
-
 [ERD Cloud](https://www.erdcloud.com/d/8PAoW5ou5TrABMmwu)
+<img width="5355" height="2522" alt="ktb-20-daeng-ddang-erd-copy" src="https://github.com/user-attachments/assets/61c83311-a300-4b11-9f26-167b877eab00" />
+
 
 # ERD 기능 설명
 
