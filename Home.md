@@ -225,5 +225,7 @@
 ## 하위 위키
 - 📘 Frontend Wiki
 - 📕 Backend Wiki
+- [AI WIKI](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/AI-Wiki)
+- [CLOUD WIKI](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/cloud-wiki)
 
 <br>
