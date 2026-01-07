@@ -1325,3 +1325,127 @@ block_pass_logs를 기반으로 점유 규칙에 따라 갱신
 ### **제약 조건**
 
 - 사용자(user_id)는 동일한 업적(achievement_id)을 **중복 획득할 수 없음**
+
+---
+## **19. recaps**
+
+### **테이블 설명**
+
+월간 / 연간 동안 진행된 산책 기록, 헬스케어 분석, 감정 데이터 등을 종합하여 AI가 자동 생성한 리캡 콘텐츠를 저장하는 테이블
+
+---
+
+### **컬럼 설명**
+
+**recap_id**
+
+- 설명 : 리캡 테이블의 PK
+- 타입 : BIGINT
+- 제약 : NOT NULL PRIMARY KEY AUTO_INCREMENT
+
+---
+
+**period_type**
+
+- 설명 : 리캡 생성 기간 타입
+- 타입 : ENUM(‘MONTH’, ‘YEAR’)
+- 제약 : NOT NULL
+
+---
+
+**period_value**
+
+- 설명 : 리캡 대상 기간 값
+- 타입 : VARCHAR(7)
+- 제약 : NOT NULL
+- 비고 :
+    - MONTH : YYYY-MM
+    - YEAR : YYYY
+
+---
+
+**title**
+
+- 설명 : AI가 생성한 리캡 제목
+- 타입 : VARCHAR(100)
+- 제약 : NOT NULL
+
+---
+
+**content**
+
+- 설명 : AI가 생성한 리캡 본문 텍스트
+- 타입 : TEXT
+- 제약 : NOT NULL
+
+---
+
+**created_at**
+
+- 설명 : 리캡 생성 시각
+- 타입 : DATETIME
+- 제약 : NOT NULL
+
+---
+
+**dog_id**
+
+- 설명 : 리캡 대상 반려견 ID
+- 타입 : BIGINT
+- 제약 : NOT NULL
+- 외래키 : dogs(dog_id)
+
+---
+
+### **인덱스 및 제약 조건**
+
+- UNIQUE(dog_id, period_type, period_value)
+    - 이유
+        - 동일 반려견 + 동일 기간 리캡 중복 생성 방지
+        - 리캡은 “기간당 1개”라는 도메인 규칙 보장
+
+---
+
+## **20. recap_images**
+
+### **테이블 설명**
+
+리캡에 포함되는 이미지 정보를 저장하는 테이블 
+
+AI가 선택·생성한 이미지의 presigned-key(URL) 만 저장
+
+---
+
+### **컬럼 설명**
+
+**recap_image_id**
+
+- 설명 : 리캡 이미지 테이블의 PK
+- 타입 : BIGINT
+- 제약 : NOT NULL PRIMARY KEY AUTO_INCREMENT
+
+---
+
+**recap_id**
+
+- 설명 : 이미지가 소속된 리캡 ID
+- 타입 : BIGINT
+- 제약 : NOT NULL
+- 외래키 : recaps(recap_id)
+
+---
+
+**image_key**
+
+- 설명 : 이미지 presigned-url 생성에 사용되는 S3 object key
+- 타입 : VARCHAR(255)
+- 제약 : NOT NULL
+- 비고 : 실제 접근 시 presigned-url로 변환
+
+---
+
+**created_at**
+
+- 설명 : 이미지 등록 시각
+- 타입 : DATETIME
+- 제약 : NOT NULL
