@@ -5,6 +5,9 @@
 
 ## 목차
 > - [개발 일정](#개발-일정)
+> - [기술 스택](#기술-스택)
+> - [AI 팀원](#AI-팀원)
+> - [AI 기능](#AI-기능)
 
 <br />
 
@@ -19,9 +22,7 @@
 | 3/9 ~ 3/22 | 3차 업데이트 개발 |
 
 <br />
-
 ## 기술 스택
-
 - PyTorch
 - YOLOv8
 - FastAPI
@@ -32,7 +33,6 @@
 <br />
 
 ## AI 팀원
-
 | 이름 | 역할 | 주요 업무 |
 |------------------|------|------------|
 | jacob.lee | AI | -ㅅ- |
@@ -41,20 +41,14 @@
 <br />
 
 ## AI 기능
-
 1. 돌발 미션
-
-2. 반려견 감정 분석
-### [설계](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/%EB%B0%98%EB%A0%A4%EA%B2%AC%ED%91%9C%EC%A0%95%EA%B0%90%EC%A0%95%EB%B6%84%EC%84%9D-%EC%84%A4%EA%B3%84)
-
-3. 헬스 케어
-### [설계](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/%ED%97%AC%EC%8A%A4-%EC%BC%80%EC%96%B4-%EA%B8%B0%EB%8A%A5)
-
-4. 수의사 AI 상담 챗봇
-### [설계](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/%EC%88%98%EC%9D%98%EC%82%AC-AI-%EC%83%81%EB%8B%B4-%EC%B1%97%EB%B3%B5)
+2. 반려견 감정 분석 [설계 페이지](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/%ED%91%9C%EC%A0%95%EB%B6%84%EC%84%9D-%EC%84%A4%EA%B3%84)
+3. 헬스 케어 [설계 페이지](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/%ED%97%AC%EC%8A%A4-%EC%BC%80%EC%96%B4-%EA%B8%B0%EB%8A%A5)
+4. 수의사 AI 상담 챗봇 [설계 페이지](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/%EC%88%98%EC%9D%98%EC%82%AC-AI-%EC%83%81%EB%8B%B4-%EC%B1%97%EB%B3%B5)
 
 <br />
 
-## 
+## ab
+abcd
 
 <br />
