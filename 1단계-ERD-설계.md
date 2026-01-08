@@ -5,7 +5,6 @@
 <img src="https://github.com/user-attachments/assets/deea1334-7cdb-41af-9ea1-16ea08143c6b"
      width="100%" />
 
-
 # ERD 기능 설명
 
 ## **1. users**
@@ -31,13 +30,6 @@ OAuth(카카오) 로그인 기반 서비스로, 사용자는 인증 및 반려�
 - 설명 : 카카오 OAuth 로그인 시 제공되는 사용자 고유 ID
 - 타입 : BIGINT
 - 제약 : NOT NULL UNIQUE
-
-**region**
-
-- 설명 : 사용자의 산책 지역 / 거주 지역
-- 타입 : VARCHAR(10)
-- 제약 : NULL
-- 비고 : 지역별 거리 합산 랭킹 기준이 되는 컬럼(예: 서울시 송파구)
 
 **status**
 
@@ -75,11 +67,7 @@ OAuth(카카오) 로그인 기반 서비스로, 사용자는 인증 및 반려�
 ### 인덱스 및 제약조건
 
 - UNIQUE(kakao_user_id) : 동일 카카오 계정 중복 가입 방지
-- IDX_USERS_REGION_ID
-    - 컬럼 : region_id
-    - 이유
-        - 사용자 → 지역 조인 성능 최적화
-        - 지역 기준 사용자 집계 및 랭킹 배치 작업에서 regions → users 조인 시 사용
+- Spring 내 양방향 관계를 통해 dog에 접근할 수 있게 설계
 
 ---
 
@@ -107,12 +95,6 @@ OAuth(카카오) 로그인 기반 서비스로, 사용자는 인증 및 반려�
 - 타입 : VARCHAR(15)
 - 제약 : NOT NULL
 
-**breed**
-
-- 설명 : 반려견 견종
-- 타입 : VARCHAR(20)
-- 제약 : NULL
-
 **birth_date**
 
 - 설명 : 반려견 생년월일
@@ -132,12 +114,6 @@ OAuth(카카오) 로그인 기반 서비스로, 사용자는 인증 및 반려�
 - 제약 : NOT NULL
 - 기본값 : FALSE
 
-**weight**
-
-- 설명 : 반려견 몸무게
-- 타입 : FLOAT
-- 제약 : NOT NULL
-
 **profile_image_url**
 
 - 설명 : 반려견 프로필 이미지 URL
@@ -147,7 +123,7 @@ OAuth(카카오) 로그인 기반 서비스로, 사용자는 인증 및 반려�
 **status**
 
 - 설명 : 반려견 상태
-- 타입 : ENUM(‘ACTIVE’, ‘DELETED’)
+- 타입 : ENUM(‘ACTIVE’, ‘DELETED’, ‘DORMANCY’)
 - 제약 : NOT NULL
 - 기본값 : ‘ACTIVE’
 
@@ -182,6 +158,20 @@ OAuth(카카오) 로그인 기반 서비스로, 사용자는 인증 및 반려�
 - 제약 : NOT NULL
 - 외래키 : users(user_id)
 
+**region_id**
+
+- 설명 : 반려견이 거주하는 지역 ID
+- 타입 : BIGINT
+- 제약 : NOT NULL
+- 외래키 : regions(region_id)
+
+**breed_id**
+
+- 설명 : 반려견의 종 ID
+- 타입 : BIGINT
+- 제약 : NOT NULL
+- 외래키 : breeds(breed_id)
+
 ---
 
 ### **인덱스 및 제약 조건**
@@ -196,7 +186,12 @@ OAuth(카카오) 로그인 기반 서비스로, 사용자는 인증 및 반려�
     - 컬럼 : status
     - 이유
         - Soft Delete 구조
-        - ACTIVE 상태 반려견만 조회하는 케이스 다수
+        - ACTIVE 상태 반려견만 조회하는 케이스 최적화
+- IDX_DOGS_REGION_ID
+    - 컬럼 : region_id
+    - 이유
+        - 지역별 랭킹 집계 시 반려견 → 산책 데이터 조인의 출발점
+        - 지역 단위 통계 및 랭킹 집계 성능 개선
 
 ---
 
@@ -560,6 +555,8 @@ Block 점유 과정에서 동시성 문제가 발생할 수 있음(동시에 서
 
 방식으로 확장할 예정
 
+---
+
 ## **8. point_ledger**
 
 ### **테이블 설명**
@@ -681,15 +678,16 @@ Block 점유 과정에서 동시성 문제가 발생할 수 있음(동시에 서
 **period_type**
 
 - 설명 : 랭킹 집계 기간 타입
-- 타입 : ENUM('MONTH', 'YEAR')
+- 타입 : ENUM(’WEEK’, 'MONTH', 'YEAR')
 - 제약 : NOT NULL
 
 **period_value**
 
 - 설명 : 집계 대상 기간 값
-- 타입 : VARCHAR(7)
+- 타입 : VARCHAR(10)
 - 제약 : NOT NULL
 - 비고 :
+    - WEEK : 2024-w32
     - MONTH : YYYY-MM
     - YEAR : YYYY
 
@@ -718,20 +716,29 @@ Block 점유 과정에서 동시성 문제가 발생할 수 있음(동시에 서
 - 제약 : NOT NULL
 - 외래키 : dogs(dog_id)
 
+**region_id**
+
+- 설명 : 랭킹 대상 지역 ID
+- 타입 : BIGINT
+- 제약 : NOT NULL
+- 외래키 : regions(region_id)
+
 ---
 
 ### 인덱스 및 제약조건
 
-- IDX_DOG_RANK_PERIOD_TYPE_VALUE
-    - 컬럼 : (period_type, period_value)
-    - 이유
-        - 월별 / 연별 랭킹 조회 시 필터 조건
-        - 랭킹 페이지 진입 시 필수
-- IDX_DOG_RANK_RANKING
-    - 컬럼 : ranking
-    - 이유
-        - 상위 N위 랭킹 조회
-        - TOP 10 / TOP 100 조회 최적화
+- UNIQUE (period_type, period_value, region_id, dog_id):
+    - 동일 기간 + 지역 + 동일 강아지 랭킹은 유일한 값이어야 함
+- IDX_DOG_RANK_PERIOD_REGION
+    - 컬럼: (period_type, period_value, region_id)
+    - 이유:
+        - 랭킹 조회의 가장 강한 필터 조건
+        - “이번 달 + 송파구 강아지 랭킹” 같은 요청 최적화
+- IDX_DOG_RANK_PERIOD_REGION_RANKING
+    - 컬럼: (period_type, period_value, region_id, ranking)
+    - 이유:
+        - 지역 + 기간 내 TOP N 조회
+        - ORDER BY ranking ASC LIMIT N 최적화
 
 ## **10. region_rank**
 
@@ -756,23 +763,18 @@ Block 점유 과정에서 동시성 문제가 발생할 수 있음(동시에 서
 **period_type**
 
 - 설명 : 랭킹 집계 기간 타입
-- 타입 : ENUM('MONTH', 'YEAR')
+- 타입 : ENUM(’WEEK’, 'MONTH', 'YEAR')
 - 제약 : NOT NULL
 
 **period_value**
 
 - 설명 : 집계 대상 기간 값
-- 타입 : VARCHAR(7)
+- 타입 : VARCHAR(10)
 - 제약 : NOT NULL
 - 비고 :
+    - WEEK : 2024-w32
     - MONTH : YYYY-MM
     - YEAR : YYYY
-
-**region**
-
-- 설명 : 지역명
-- 타입 : VARCHAR(50)
-- 제약 : NOT NULL
 
 **total_distance**
 
@@ -792,19 +794,29 @@ Block 점유 과정에서 동시성 문제가 발생할 수 있음(동시에 서
 - 타입 : DATETIME
 - 제약 : NOT NULL
 
+**region_id**
+
+- 설명 : 랭킹 대상 지역 ID
+- 타입 : BIGINT
+- 제약 : NOT NULL
+- 외래키 : regions(region_id)
+
 ---
 
 ### 인덱스 및 제약조건
 
-- IDX_REGION_RANK_PERIOD_TYPE_VALUE
-    - 컬럼 : (period_type, period_value)
-    - 이유
-        - 기간별 지역 랭킹 조회
-        - 월간 / 연간 랭킹 분리 처리
-- IDX_REGION_RANK_RANKING
-    - 컬럼 : ranking
-    - 이유
-        - 지역 랭킹 상위 순위 조회 최적화
+- UNIQUE (period_type, period_value, region_id):
+    - 동일 기간 + 동일 지역 랭킹은 유일한 값이어야 함
+- IDX_REGION_RANK_PERIOD
+    - 컬럼: (period_type, period_value)
+    - 이유:
+        - 간별 지역 랭킹 조회
+        - 월간 / 연간 / 주간 랭킹 분리 처리
+- IDX_REGION_RANK_PERIOD_RANKING
+    - 컬럼: (period_type, period_value, ranking)
+    - 이유:
+        - 해당 기간 내 지역 TOP N 조회
+        - ORDER BY ranking ASC LIMIT N 최적화
 
 ## **11. region_dog_rank**
 
@@ -829,23 +841,18 @@ Block 점유 과정에서 동시성 문제가 발생할 수 있음(동시에 서
 **period_type**
 
 - 설명 : 랭킹 집계 기간 타입
-- 타입 : ENUM('MONTH', 'YEAR')
+- 타입 : ENUM(’WEEK’, 'MONTH', 'YEAR')
 - 제약 : NOT NULL
 
 **period_value**
 
 - 설명 : 집계 대상 기간 값
-- 타입 : VARCHAR(7)
+- 타입 : VARCHAR(10)
 - 제약 : NOT NULL
 - 비고 :
+    - WEEK : “2024-w32”
     - MONTH : YYYY-MM
     - YEAR : YYYY
-
-**region**
-
-- 설명 : 지역명
-- 타입 : VARCHAR(50)
-- 제약 : NOT NULL
 
 **dog_distance**
 
@@ -878,19 +885,28 @@ Block 점유 과정에서 동시성 문제가 발생할 수 있음(동시에 서
 - 제약 : NOT NULL
 - 외래키 : dogs(dog_id)
 
+**region_id**
+
+- 설명 : 랭킹 대상 지역 ID
+- 타입 : BIGINT
+- 제약 : NOT NULL
+- 외래키 : regions(region_id)
+
 ---
 
 ### 인덱스 및 제약조건
 
+- UNIQUE (period_type, period_value, region_id, dog_id):
+    - 동일 기간 + 동일 지역 + 동일 강아지 랭킹은 유일한 값이어야 함
 - IDX_REGION_DOG_RANK_PERIOD_REGION
-    - 컬럼 : (period_type, period_value, region)
-    - 이유
-        - 특정 기간 + 특정 지역 기준 반려견 랭킹 조회
-        - 지역 상세 랭킹 페이지 핵심 인덱스
-- IDX_REGION_DOG_RANK_RANKING
-    - 컬럼 : ranking
-    - 이유
-        - 해당 지역 내 TOP N 반려견 조회
+    - 컬럼: (period_type, period_value, region_id)
+    - 이유:
+        - 기간 + 지역 기준 랭킹 조회의 기본 필터링 최적화
+- IDX_REGION_DOG_RANK_PERIOD_REGION_RANKING
+    - 컬럼: (period_type, period_value, region_id, ranking)
+    - 이유:
+        - 해당 지역 내 기여 랭킹 순위 조회 최적화
+        - TOP N 기여 강아지 조회 최적화
 
 ---
 
@@ -960,7 +976,7 @@ Block 점유 과정에서 동시성 문제가 발생할 수 있음(동시에 서
 
 ### 인덱스 및 제약조건
 
-- **IDX_WALK_DIARIES_USER_CREATED_AT**
+- IDX_WALK_DIARIES_USER_CREATED_AT
     - 컬럼 : (user_id, created_at)
     - 이유
         - 사용자 기준 산책 일지 목록 조회
@@ -1088,6 +1104,8 @@ Block 점유 과정에서 동시성 문제가 발생할 수 있음(동시에 서
         - 반려견 기준 헬스케어 분석 이력 조회
         - 반려견 상세 페이지에서 분석 결과를 최신순으로 조회
         - 기간별(월/연) 헬스케어 기록 필터링
+
+---
 
 ## **14. expressions**
 
@@ -1381,7 +1399,7 @@ Block 점유 과정에서 동시성 문제가 발생할 수 있음(동시에 서
 
 ### **제약 조건**
 
-- 사용자(user_id)는 동일한 업적(achievement_id)을 **중복 획득할 수 없음**
+- 사용자(user_id)는 동일한 업적(achievement_id)을 중복 획득할 수 없음
 
 ---
 
@@ -1616,15 +1634,10 @@ AI가 선택·생성한 이미지의 presigned-key(URL) 만 저장
     - 이유
         - 사용 가능한 지역만 조회
         - 비활성 지역 필터링
----
-- IDX_DOG_DISEASES_DOG_ID
-    - 컬럼 : dog_id
-    - 이유
-        - 반려견 상세 조회 시 현재 질병 목록 조회
-        - 헬스케어 결과, 리캡 생성 시 반려견 → 질병 정보 접근 최적화
 
 ---
-## **22. dog_diseases**
+
+## **22. breeds**
 
 ### **테이블 설명**
 
@@ -1634,7 +1647,7 @@ AI가 선택·생성한 이미지의 presigned-key(URL) 만 저장
 
 ### **컬럼 설명**
 
-**dog_disease_id**
+**breed_id**
 
 - 설명 : 반려견 질병 테이블의 PK
 - 타입 : BIGINT
@@ -1647,94 +1660,5 @@ AI가 선택·생성한 이미지의 presigned-key(URL) 만 저장
 - 설명 : 질병 이름
 - 타입 : VARCHAR(50)
 - 제약 : NOT NULL
-
----
-
-**description**
-
-- 설명 : 질병 간단 설명
-- 타입 : VARCHAR(255)
-- 제약 : NULL
-
----
-
-**created_at**
-
-- 설명 : 질병 정보 등록 시각
-- 타입 : DATETIME
-- 제약 : NOT NULL
-
----
-
-**dog_id**
-
-- 설명 : 질병을 가진 반려견 ID
-- 타입 : BIGINT
-- 제약 : NULL
-- 외래키 : dogs(dog_id)
-
----
-
-### **인덱스 및 제약조건**
-
-- IDX_DOG_DISEASES_DOG_ID
-    - 컬럼 : dog_id
-    - 이유
-        - 반려견 상세 조회 시 현재 질병 목록 조회
-        - 헬스케어 결과, 리캡 생성 시 반려견 → 질병 정보 접근 최적화
-
----
-## **23. personality**
-
-### **테이블 설명**
-
-반려견의 대표 성격 정보를 저장하는 테이블
-
----
-
-### **컬럼 설명**
-
-**personality_id**
-
-- 설명 : 반려견 성격 테이블의 PK
-- 타입 : BIGINT
-- 제약 : NOT NULL PRIMARY KEY AUTO_INCREMENT
-
----
-
-**description**
-
-- 설명 : 반려견 성격 설명
-- 타입 : VARCHAR(20)
-- 제약 : NOT NULL
-- 비고 :
-    - 예: 활발함, 차분함, 예민함 등
-
----
-
-**created_at**
-
-- 설명 : 성격 정보 등록 시각
-- 타입 : DATETIME
-- 제약 : NOT NULL
-
----
-
-**dog_id**
-
-- 설명 : 성격이 지정된 반려견 ID
-- 타입 : BIGINT
-- 제약 : NOT NULL
-- 외래키 : dogs(dog_id)
-
----
-
-### **인덱스 및 제약조건**
-
-- IDX_PERSONALITY_DOG_ID
-    - 컬럼 : dog_id
-    - 이유
-        - 반려견 프로필 조회 시 성격 정보 즉시 조회
-        - dogs → personality 단방향 조회 최적화
 
 ---
