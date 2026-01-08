@@ -30,6 +30,12 @@ OAuth(카카오) 로그인 기반 서비스로, 사용자는 인증 및 반려�
 - 타입 : BIGINT
 - 제약 : NOT NULL UNIQUE
 
+**kakao_account_email**
+
+- 설명 : 카카오 OAuth 로그인 시 제공되는 이메일
+- 타입 : VARCHAR(20)
+- 제약 : NULL
+
 **status**
 
 - 설명 : 사용자 계정 상태
