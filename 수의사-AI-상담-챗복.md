@@ -65,6 +65,10 @@
 
   </details>
 
+</details>
+
+---
+
 <details>
   <summary><strong>Input/Output 형식 명세</strong></summary>
 
