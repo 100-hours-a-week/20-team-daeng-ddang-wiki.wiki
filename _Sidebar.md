@@ -26,7 +26,10 @@
 ---
 
 ### [AI](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/AI-Wiki)
-- [AI - 3주차 과제](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/3%EC%A3%BC%EC%B0%A8-%EA%B3%BC%EC%A0%9C)
+- [AI - 돌발 미션]()
+- [AI - 표정 감정 분석](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/%ED%91%9C%EC%A0%95%EB%B6%84%EC%84%9D-%EC%84%A4%EA%B3%84)
+- [AI - 헬스 케어](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/%ED%97%AC%EC%8A%A4-%EC%BC%80%EC%96%B4-%EA%B8%B0%EB%8A%A5)
+- [AI - 수의사 AI 챗봇](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/%EC%88%98%EC%9D%98%EC%82%AC-AI-%EC%B1%97%EB%B4%87-%EA%B8%B0%EB%8A%A5)
 
 ---
 
