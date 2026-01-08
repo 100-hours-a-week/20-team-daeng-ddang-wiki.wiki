@@ -1,6 +1,6 @@
 # ERD
 
-[[ERD Cloud](https://www.erdcloud.com/d/8PAoW5ou5TrABMmwu)](https://www.erdcloud.com/d/8PAoW5ou5TrABMmwu)
+[ERD Cloud](https://www.erdcloud.com/d/8PAoW5ou5TrABMmwu)
 
 <img alt="ktb-20-daeng-ddang-erd-copy (2)" src="https://github.com/user-attachments/assets/6bda14eb-879c-4ed4-980c-64329a8e56cd" width=100%/>
 
