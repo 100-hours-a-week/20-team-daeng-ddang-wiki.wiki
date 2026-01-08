@@ -1,9 +1,8 @@
 # ERD
 
-[ERD Cloud](https://www.erdcloud.com/d/8PAoW5ou5TrABMmwu)
+[[ERD Cloud](https://www.erdcloud.com/d/8PAoW5ou5TrABMmwu)](https://www.erdcloud.com/d/8PAoW5ou5TrABMmwu)
 
-<img src="https://github.com/user-attachments/assets/deea1334-7cdb-41af-9ea1-16ea08143c6b"
-     width="100%" />
+<img alt="ktb-20-daeng-ddang-erd-copy (2)" src="https://github.com/user-attachments/assets/6bda14eb-879c-4ed4-980c-64329a8e56cd" width=100%/>
 
 # ERD 기능 설명
 
@@ -321,6 +320,18 @@ walk_points의 GPS 좌표 데이터를 기반으로 좌표 → 픽셀 변환을 
 
 ---
 
+### 인덱스 및 제약조건
+
+IDX_WALK_POINTS_WALK_ID
+
+- 컬럼 : walk_id
+- 이유
+    - 산책 종료 시 해당 산책의 모든 좌표를 한 번에 조회하기 위함
+    - 거리 계산, 경로 재구성(산책 일지), 블록 판정 처리를 최적화 하기 위함
+    - WHERE walk_id = ? 형태의 조회가 가장 빈번
+
+---
+
 ### 확장 및 개선방향
 
 - 산책 중 일정 주기로 GPS 좌표가 수집되기 때문에 walk_points 테이블에는 짧은 시간에 다량의 INSERT가 발생할 수 있다.
@@ -332,6 +343,8 @@ walk_points의 GPS 좌표 데이터를 기반으로 좌표 → 픽셀 변환을 
     - MongoDB:
         - JSON 형태의 좌표 로그 저장에 적합
         - 대량 INSERT 성능이 안정적이며, 시간 기반 데이터 관리 용이
+    - walk_points는 산책 중 발생하는 좌표 데이터로 초기 설계는 산책 종료 후 경로를 한 번 보여주기 위한
+    용도 및 블록 계산, 총 거리 계산으로 데이터 저장이 필요해 RDB에 저장하는 형식으로 설계 이후 실시간 저장 부하 및 쓰기 빈도 증가를 고려해, 산책 진행 중 좌표는 Redis에 임시 저장하고 산책 종료 시에만 거리 계산 및 블록 점유 판정에 활용한 뒤 TTL 만료하는 방식으로 개선 가능 향후 산책 경로 히스토리 제공, 산책 일지 시각화 등 좌표 데이터의 장기 활용이 필요해질 경우에는 MongoDB 등 NoSQL 기반 영구 저장 구조로 확장 가능
 
 ---
 
