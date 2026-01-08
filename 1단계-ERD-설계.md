@@ -1412,7 +1412,18 @@ Block 점유 과정에서 동시성 문제가 발생할 수 있음(동시에 서
 
 ### **제약 조건**
 
-- 사용자(user_id)는 동일한 업적(achievement_id)을 중복 획득할 수 없음
+- Unique(user_id, achievement_id):
+    - 하나의 사용자는 동일한 업적을 중복 획득할 수 없음
+- IDX_USER_ACHIEVEMENTS_USER_ID
+    - 컬럼 : user_id
+    - 이유
+        - 사용자 기준 업적 목록 조회가 빈번
+        - 사용자 → 업적 이력 조회 성능 최적화
+- IDX_USER_ACHIEVEMENTS_USER_ID_ACHIEVED_AT
+    - 컬럼 : (user_id, achieved_at)
+    - 이유
+        - 최근 획득 업적 N건 조회 (ORDER BY achieved_at DESC LIMIT 3)
+        - 사용자별 시간순 업적 조회 성능 확보
 
 ---
 
