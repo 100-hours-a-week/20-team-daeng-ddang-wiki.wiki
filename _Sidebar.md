@@ -35,7 +35,7 @@
 
 ### [Cloud](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/cloud-wiki)
 - [Cloud - 빅뱅 수동 배포](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/1%EB%8B%A8%EA%B3%84-%EB%B9%85%EB%B1%85-%EC%88%98%EB%8F%99-%EB%B0%B0%ED%8F%AC)
-- [Cloud - CI 파이프라인 구축](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/2%EB%8B%A8%EA%B3%84-CI-%ED%8C%8C%EC%9D%B4%ED%94%84%EB%9D%BC%EC%9D%B8-%EA%B5%AC%EC%B6%95)
+- [Cloud - CI 파이프라인 구축](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/2%EB%8B%A8%EA%B3%84-CI-%ED%8C%8C%EC%9D%B4%ED%94%84%EB%9D%BC%EC%9D%B8-%EA%B5%AC%EC%B6%95-(%EC%B4%88%EC%95%88))
 - [Cloud - CD 파이프라인 구축](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/3%EB%8B%A8%EA%B3%84-CD-%ED%8C%8C%EC%9D%B4%ED%94%84%EB%9D%BC%EC%9D%B8-%EA%B5%AC%EC%B6%95-(draft))
 ---
 
