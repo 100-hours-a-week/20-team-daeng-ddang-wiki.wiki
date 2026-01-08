@@ -483,6 +483,16 @@
 
 ---
 
+<details>
+  <summary><strong>(추가메모) 모델 라우팅 규칙: Text-only vs VLM</strong></summary>
+
+  노션에는 일단 추가 해놓음
+  [해당 파트 노션 링크](https://www.notion.so/AI-v2-2e2089541f70800f9058ce74db5af5b6?source=copy_link#2e2089541f708026ab98ea4983edbfd5)
+
+</details>
+
+---
+
 # 서비스 아키텍쳐 모듈화
 
 <details>
