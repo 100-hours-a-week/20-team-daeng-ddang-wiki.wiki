@@ -280,7 +280,39 @@
               if-no-files-found: error
               retention-days: 30
     ```
-    
+    ```mermaid
+
+   graph TD
+    %% 시작 및 조건
+    Start([시작: PR to main / 수동 실행]) --> Sync{동시성 제어}
+    Sync --> |이전 작업 취소 및 그룹화| Runner[환경: ubuntu-latest]
+
+    subgraph "CI Pipeline Steps"
+        Runner --> Step1[1. Checkout: 코드 복제]
+        Step1 --> Step2[2. Setup Node 20: 환경 및 pnpm 캐시 설정]
+        Step2 --> Step3[3. Corepack: pnpm 활성화]
+        Step3 --> Step4[4. Install: 의존성 설치]
+        
+        %% 검증 단계 (조건부 실행)
+        Step4 --> Step5{Lint 스크립트 유무}
+        Step5 -- 존재함 --> RunLint[pnpm lint]
+        Step5 -- 없음 --> Step6{Typecheck 스크립트 유무}
+        RunLint --> Step6
+        
+        Step6 -- 존재함 --> RunType[pnpm typecheck]
+        Step6 -- 없음 --> Step7{Test 스크립트 유무}
+        RunType --> Step7
+        
+        Step7 -- 존재함 --> RunTest[pnpm test]
+        Step7 -- 없음 --> Step8[8. Build: Vite 빌드 실행]
+        RunTest --> Step8
+        
+        %% 결과물 저장
+        Step8 --> Step9[9. Artifact: dist 폴더 업로드]
+    end
+
+    Step9 --> End([종료: 아티팩트 보관 30일])
+    ```
 
 ### 백엔드 레포지터리: Git
 
@@ -349,6 +381,35 @@
               if-no-files-found: error
               retention-days: 30
     ```
+
+   ```mermaid
+   graph TD
+    %% Trigger & Logic
+    Start([시작: PR to main / 수동 실행]) --> Concurrency{동시성 제어}
+    Concurrency --> |동일 PR 내 이전 작업 취소| Runner[환경: ubuntu-latest]
+
+    subgraph "1. 환경 및 준비 (Setup)"
+        Runner --> Checkout[Checkout: 소스 코드 복제]
+        Checkout --> Java[Java 21 & Gradle 캐시 설정: Temurin]
+        Java --> Permission[chmod +x: gradlew 실행 권한 부여]
+    end
+
+    subgraph "2. 검증 및 빌드 (Test & Build)"
+        Permission --> Test[./gradlew clean check: 테스트 및 정적 분석]
+        Test --> Build[./gradlew bootJar: 실행 가능한 JAR 생성]
+    end
+
+    subgraph "3. 결과 확인 및 저장 (Post-Build)"
+        Build --> List[빌드 결과물 확인: ls -al]
+        List --> Upload[Artifact 업로드: daeng-map-api-SHA]
+    end
+
+    Upload --> End([성공: CI 완료])
+
+    %% Error Handling
+    Test -- 실패 --> Fail([실패: 워크플로우 중단])
+    Build -- 실패 --> Fail
+   ```
     
 
 ### AI 레포지터리: Trunk-Based Development (TBD)
