@@ -485,6 +485,38 @@
               if-no-files-found: error
               retention-days: 30
     ```
+
+   ```mermaid
+   graph TD
+    %% 시작 및 조건
+    Start([시작: PR to main / 수동 실행]) --> Sync{동시성 제어}
+    Sync --> |진행 중인 이전 작업 취소| Runner[환경: ubuntu-latest]
+
+    subgraph "1. 환경 설정 (Setup)"
+        Runner --> Checkout[Checkout: 코드 복제]
+        Checkout --> Python[Python 3.11 & Pip 캐시 설정]
+        Python --> Deps[의존성 설치: pip upgrade]
+        Deps --> Req[requirements.txt 설치]
+        Req --> ReqDev[requirements-dev.txt 설치]
+        ReqDev --> Tools[ruff & build 설치]
+    end
+
+    subgraph "2. 검증 및 빌드 (Lint & Build)"
+        Tools --> Lint[Ruff Check: 코드 컨벤션 검사]
+        Lint --> Build[Python Build: Wheel/Sdist 생성]
+    end
+
+    subgraph "3. 결과 확인 및 저장 (Output)"
+        Build --> List[dist 폴더 확인: ls -al]
+        List --> Upload[Artifact 업로드: ai-dist]
+    end
+
+    Upload --> End([성공: CI 완료])
+
+    %% Error Handling
+    Lint -- 실패 --> Fail([실패: 워크플로우 중단])
+    Build -- 실패 --> Fail
+   ```
     
 
 ## 4. 결론 및 향후 계획
