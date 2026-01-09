@@ -25,8 +25,6 @@
 
 ### 수동 배포 방식의 한계
 
-과거형으로 쓰기
-
 1. 빌드 Artifact 버전관리의 어려움
     - 서버 내에서 직접 빌드하고 실행하기 때문에 특정 시점에 배포된 실행 파일이 EC2에 별도로 보관됨
     - 명확한 버전 관리 기록이 없어 빌드 결과의 기록을 관리하기 어려움
@@ -51,13 +49,7 @@
 4. 효율적 자원 사용
     - 운영중인 클라우드 자원(EC2, Compute Engine)이 아닌 독립적인 CI서버에서 빌드를 수행함으로써, 빌드 시 발생하는 리소스 점유로인해 MySQL, Redis등의 프로세스가 중단되거나 성능이 저하되는 문제를 방지할 수 있음
 
-## 2. CI 도구 비교 및 선택([https://apidog.com/kr/blog/best-ci-cd-tools-2/](https://apidog.com/kr/blog/best-ci-cd-tools-2/))
-
-- GItHub Actions, GitLab CI, Jenkins 비교
-- 적합한 선택  및 이유 서술
-    - 상황 - 운영 편의성 측면
-    - CI의 목적 - 지속 가능한 품질 관리와 협업 자동화의 정착 언급
-    - 선택 및 이유 근거
+## 2. CI 도구 비교 및 선택
 
 ## CI Tool 비교
 
@@ -108,11 +100,7 @@
     - 최신 클라우드 환경에 맞춰 빌드 시에만 자원을 할당하는 방식의 설정이 SaaS형 툴에 비해 복잡하고 수동적임
 - Jenkins, Cricle, Travis, Azure, Bamboo:아틀라시안, Travis, apidog (최소 5개)
 
-## 적합한 CI Tool 선정
-
-- 우리팀은 GitHub Actions를 사용하기로 했으며 이유는 아래와 같음
-
-### GitHub Actions를 사용하는 이유
+### GitHub Actions 선택
 
 1.  요구사항이 적은 초기 서비스 단계이면서 단일 인스턴스 환경에서는 복잡한 커스텀 과정이 불필요하고 코드를 신속하게 통합하고 배포하는 과정이 더 중요함 
 2. CI를 위한 플랫폼 추가 및 설정 과정없이 하나의 플랫폼에서 코드 저장, 버전관리, CI까지 해결할 수 있음
@@ -125,56 +113,110 @@
 
  
 
+## 아티팩트 관리 정책
+
+- 최종 프로젝트에서는 한정적인 자원을 제공하기 때문에 Public Artifact Storage를 사용하지만 Private Artifact Storage를 사용한다고 가정하여 관리 정책을 설정했음
+
+### 아티팩트 보관의 필요성
+
+- 배포 시마다 운영서버에서 빌드를 수행하는 것은 시간과 자원 낭비이며, 빌드환경에 따라서 결과물이 달라질 수 있음 아티팩트를 활용하면 이미 검증된 결과물을 재사용하므로 배포 속도를 높일 수 있고 안정적으로 배포를 할 수 있음
+- CI서버에서 생성된 결과물만 사용하므로 빌드 결과물의 일관성을 보장해줄 수 있음
+    - dev/staging/production 환경에서 각각 빌드할 때 발생할 수 있는 외부 라이브러리 버전 불일치로 인해 발생하는 문제를 방지할 수 있음
+- 단일 인스턴스를 사용하는 구조에서 빌드 결과물을 인스턴스에 저장하면 저장공간을 비효율적으로 사용하고 빌드 이력관리가 어려워지는데, 아티팩트를 사용하면 중앙 집중화된 스토리지를 사용하기 때문에 특정 시점의 코드로 즉각적인 롤백 및 버전 추적이 가능해짐
+
+### Artifact Storage 비용
+
+| **플랜 구분** | **무료 제공 저장 공간** | **초과 시 비용 (GB당/월)** | **비고** |
+| --- | --- | --- | --- |
+| **Free (개인/조직)** | **500 MB** | **$0.25** | 퍼블릭 레포지토리는 **무료** |
+| **Pro** | 2 GB | $0.25 |  |
+| **Team** | 2 GB | $0.25 |  |
+| **Enterprise** | 50 GB | $0.25 |  |
+- GitHub Actions에서 생성된 아티팩트의 저장 비용은 위와같음
+
+| **빌드 성격** | **보관 주기 (Retention)** | **이유** |
+| --- | --- | --- |
+| **Main 브랜치 (운영)** | **30일** | 배포 직후 발생할 수 있는 잠복 버그 발견 시, **즉각적인 롤백**을 위한 임시 저장소 |
+- CI에서 수행하는 빌드 성격과 보관 주기는 위와같음
+
+### 예상 비용 산출 (GitHub Free Plan 기준)
+
+- **기본 전제:** FE(30MB) + BE(200MB) = 230MB (1세트)
+- **무료 제공:** 500 MB (초과 시 $0.25/GB)
+
+### 누적 용량 계산
+
+1. **Main 브랜치 빌드 (운영용):**
+    - 일 2회 머지 가정 × 보관 주기 30일 = 총 2세트 상시 점유
+    - $230\text{MB} \times 2 \times 30 = 13.2\text(GB)$ (**12.7GB**)
+    - $0.25 \times$ 12.7 = 약 3.175$
+
+### 월 예상 비용
+
+- **Artifact 점유량:** 12.7GB
+- **무료 한도:** 0.5 GB (500MB) 초과
+- **최종 비용:** **$3.175 (무료)**
+
+### 프론트엔드(FE) 아티팩트 관리 정책
+
+- 프론트엔드는 웹 서버로 사용하는 **Caddy의 고성능 정적 파일 서빙 능력**을 활용하며, 배포 시 무중단 환경을 구축하는 것이 핵심
+    - **아티팩트 형태:** `dist/` 폴더를 압축한 `frontend-build-[commit_hash].zip`.
+    - **저장 정책:**
+        - **GitHub Artifact:** 모든 빌드에 대해 생성하되, 비용 절감을 위해 **최대 30일** 후 자동 삭제되도록 설정.
+    - **배포 및 Caddy 관리 방식:**
+        - **Atomic Deployment (심볼릭 링크):**
+            1. `/var/www/daeng-map/releases/v1.0.1/` 처럼 버전별 폴더에 압축 해제.
+            2. 현재 서비스 중인 경로는 `/var/www/daeng-map/current`라는 **심볼릭 링크**가 해당 폴더를 가리키게 함.
+    - **Caddy 설정:** `Caddyfile`에서 `root * /var/www/daeng-map/current`로 설정. 배포 시 심볼릭 링크만 교체한 뒤 `caddy reload`를 실행하여 0.1~1 초에 정도로 다운타임 최소환 배포 구현.
+
+### 백엔드(BE) 아티팩트 관리 정책
+
+- 백엔드는 용량이 크므로(200MB) **서버 내부 저장 공간 관리**와 **빠른 롤백**에 초점을 맞춤
+    - **아티팩트 형태:** 실행 가능한 단일 JAR 파일 `daeng-map-api-[version].jar`
+    - **저장 정책:**
+        - **GitHub Artifact:** Main 브랜치 빌드는 **30일**만 보관
+- **배포 및 관리 방식:**
+    - **로컬 스택 보관:** 서버 내 `/home/ubuntu/deploy/back-end/` 경로에 최근 5개 버전의 JAR를 상시 보관.
+    - **Rollback 우선순위:** 장애 발생 시 새로 빌드하거나 다운로드하지 않고, 서버 내에 이미 존재하는 **이전 버전 JAR를 즉시 재실행**하는 것을 원칙으로 함. (복구 시간 1분 이내 목표)
+
 ## 3. 레포지터리별 CI 파이프라인 설계 및 명세
 
-빌드 결과물을 무료로 저장할 수 있는 아티팩트 사용
+> 분야별 레포지터리가 분리돼 있는 멀티 레포 구조
+> 
 
-최대 90일까지 GitHub에 아티팩트를 저장할 수 있다는 기간 제한이 있지만, 대부분의 경우 CI 이후에 곧 바로 배포가 이뤄지므로 문제 X
+모든 레포지터리는 공통적으로 main 브랜치로 PR 생성 시 CI 파이프라인이 실행됨
 
-main, dev 브랜치로 새로운 PR이 생성되면 CI 자동 실행 및 Discord 알림
+- 프론트엔드와 백엔드는 각 1인, AI는 2인이지만 코드 작업이 적어서 PR 열린 채 다른 PR이 먼저 머지되어 발생하는 중첩으로 인한 문제발생이 발생할 가능성이 적고, 그라운드 롤로써 강제를 하면 충분히 방지할 수 있는 상황이라고 판단
 
-만약 CI에 실패하면 해당 PR은 merge가 막히도록 설정 → 문제가 있는 코드가 main 브랜치로 통합될 가능성 완전 배제
+### 프론트엔드 레포지터리: GitHub Flow
 
-로컬에서 코드 수정 후, 새로 PR을 생성해야만 함
+- GitHub Flow 특징
+    - main 브랜치는 항상 배포가 가능한 상태
+        - PR 및 CI 통과를 통해 main 안정성 확보
+    - 작업 브랜치엔 feature/*, fix/*, chore/* 등 목적이 명확한 단기 브랜치
+    - 작은 단위 변경으로 잦은 통합
 
-### 브랜치 전략
+- GitHub Flow 선택 근거
+    - 개발자 1인만 작업하는 레포지터리에서의 운영 오버헤드 최소화
+        - 브랜치 5개를 운영하는 Git Flow와 달리 브랜치 관리보다 개발과 배포에 집중 가능
+    - UI/UX 수정, 버그 픽스, 의존성 업데이트 등 작은 변경을 빠르고 효율적으로 반영 가능
 
-- main 브랜치
-    - 곧 바로 push 불가, 반드시 PR merge로만 가능
-    - main 브랜치로의 PR은 오로지 dev 브랜치로부터만 가능
-    - CI 통과 필수
-    - PR은 2명 이상에게 approve 받으면 merge 가능
-- dev 브랜치
-    - 곧 바로 push 불가, 반드시 PR merge로만 가능
-    - CI 통과 필수
-- 그 외 프론트엔드, 백엔드 담당자의 주관에 따름
-
-### 프론트엔드 레포지터리
-
-1. 트리거 발생
-    1. main, dev 브랜치로 PR 생성
-2. 소스 체크아웃
-    1. 소스 최신화
-3. 실행 환경 세팅
-4. 의존성 설치
-5. 정적 분석 및 스타일 체크
-6. 테스트
-7. 빌드
-8. 아티팩트 업로드
-
-- 스크립트
+- workflows
     
     ```bash
-    name: CI
+    name: FE CI
     
     on:
       pull_request:
-        branches: ["main", "dev"]
+        branches: ["main"]
+    
+      workflow_dispatch: {}
     
     permissions:
-      contents: rea
+      contents: write
+    
     concurrency:
-      group: ci-${{ github.ref }}
+      group: fe-ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
       cancel-in-progress: true
     
     jobs:
@@ -185,63 +227,92 @@ main, dev 브랜치로 새로운 PR이 생성되면 CI 자동 실행 및 Discord
           - name: Checkout
             uses: actions/checkout@v4
     
-          - name: Set up Node
+          - name: Set up Node.js
             uses: actions/setup-node@v4
             with:
               node-version: "20"
-              cache: npm
+              cache: "pnpm"
+              cache-dependency-path: pnpm-lock.yaml
     
-          - name: Install
-            run: npm ci
+          - name: Enable Corepack (pnpm)
+            run: |
+              corepack enable
+              pnpm -v
     
-          # ✅ Lint
-          - name: Lint
-            run: npm run lint
+          - name: Install dependencies
+            run: |
+              pnpm install --frozen-lockfile
     
-          # ✅ Test
-          - name: Test
-            run: npm test
+          - name: Lint (if present)
+            run: |
+              if pnpm -s run | grep -qE '^lint'; then
+                pnpm lint
+              else
+                echo "No lint script. Skipping."
+              fi
     
-          # ✅ Build
-          - name: Build
-            run: npm run build
+          - name: Typecheck (if present)
+            run: |
+              if pnpm -s run | grep -qE '^typecheck'; then
+                pnpm typecheck
+              else
+                echo "No typecheck script. Skipping."
+              fi
     
-          - name: Upload artifact
+          - name: Test (if present)
+            run: |
+              if pnpm -s run | grep -qE '^test'; then
+                pnpm test
+              else
+                echo "No test script. Skipping."
+              fi
+    
+          - name: Build (Vite)
+            run: |
+              pnpm build
+              ls -al
+    
+          - name: Upload build artifact (dist)
             uses: actions/upload-artifact@v4
             with:
-              name: frontend-build
-              path: |
-                dist
-                build
-              if-no-files-found: warn
-              retention-days: 90
+              name: frontend-build-${{ github.sha }}
+              path: dist/**
+              if-no-files-found: error
+              retention-days: 30
     ```
     
 
-### 백엔드 레포지터리
+### 백엔드 레포지터리: Git
 
-1. 트리거 발생
-    1. main, dev 브랜치로 PR 생성
-2. 소스 체크아웃
-    1. 소스 최신화
-3. 실행 환경 세팅
-4. 의존성 설치
-5. 정적 분석 및 스타일 체크
-6. 테스트
-7. 빌드
-8. 아티팩트 업로드
+- GitHub Flow 특징
+    - main 브랜치는 항상 배포가 가능한 상태
+        - PR 및 CI 통과를 통해 main 안정성 확보
+    - 작업 브랜치엔 feature/*, fix/*, chore/* 등 목적이 명확한 단기 브랜치
+    - 작은 단위 변경으로 잦은 통합
 
-- 스크립트
+- GitHub Flow 선택 근거
+    - 개발자 1인만 작업하는 레포지터리에서의 운영 오버헤드 최소화
+        - 브랜치 5개를 운영하는 Git Flow와 달리 브랜치 관리보다 개발과 배포에 집중 가능
+    - 고객사별 혹은 버전별로 동시에 여러 버전을 운영하게 되면 Git Flow가 유리할 수 있지만, 댕동여지도 서비스는 누구나 사용하는 웹 서비스이므로 그럴 가능성 낮음
+        - 만약 그렇게 된다면 브랜치 전략을 그때 변경하면 됨
+
+- workflow
     
     ```bash
-    name: CI
+    name: BE CI
     
     on:
       pull_request:
-        branches: ["main", "develop"]
+        branches: ["main"]
+    
+      workflow_dispatch: {}
     
     permissions:
-      contents: read
+      contents: write
+    
+    concurrency:
+      group: be-ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+      cancel-in-progress: true
     
     jobs:
       ci:
@@ -251,110 +322,109 @@ main, dev 브랜치로 새로운 PR이 생성되면 CI 자동 실행 및 Discord
           - name: Checkout
             uses: actions/checkout@v4
     
-          - name: Set up JDK 21
+          - name: Set up Java
             uses: actions/setup-java@v4
             with:
-              distribution: temurin
+              distribution: "temurin"
               java-version: "21"
-              cache: gradle
+              cache: "gradle"
     
-          - name: Grant gradlew
-            run: chmod +x gradlew
+          - name: Grant execute permission for gradlew
+            run: chmod +x ./gradlew
     
-          # ✅ Lint/Static checks
-          - name: Lint (gradle check)
-            run: ./gradlew check --no-daemon
+          - name: Test & Check
+            run: ./gradlew clean check --no-daemon
     
-          # ✅ Test
-          - name: Test
-            run: ./gradlew test --no-daemon
+          - name: Build (bootJar)
+            run: ./gradlew bootJar --no-daemon
     
-          # ✅ Build
-          - name: Build bootJar
-            run: ./gradlew clean bootJar --no-daemon
+          - name: List artifacts
+            run: ls -al build/libs
     
-          - name: Upload artifact (jar)
+          - name: Upload build artifact (jar)
             uses: actions/upload-artifact@v4
             with:
-              name: backend-jar
+              name: daeng-map-api-${{ github.sha }}
               path: build/libs/*.jar
               if-no-files-found: error
-              retention-days: 90
+              retention-days: 30
     ```
     
 
-### AI 레포지터리
+### AI 레포지터리: Trunk-Based Development (TBD)
 
-1. 트리거 발생
-    1. main, dev 브랜치로 PR 생성
-2. 소스 체크아웃
-    1. 소스 최신화
-3. 실행 환경 세팅
-4. 의존성 설치
-5. 정적 분석 및 스타일 체크
-6. 빌드
-7. 아티팩트 업로드
+- Trunk-Based Development 특징
+    - 간단한 브랜치 전략
+    - main 브랜치로 변경사항이 빠르게 통합
+        - 작업 브랜치의 수명이 짧음
 
-- 스크립트
+- TBD 선택 근거
+    - 2명의 개발자가 작업하기 때문에 서로의 변경사항을 빠르게 확인할 수 있는 게 중요
+    - AI는 비즈니스 로직 개발보단 모델 서빙, 파라미터/프롬프트/실험 코드 변경이 많음
+    - 즉, 완벽히 동작하는 기능보단 빠른 실험과 검증이 중요하므로 변경사항이 배포 환경에 빠르게 전달되는 브랜치 전략 선택
 
-```bash
-name: CI
-
-on:
-  pull_request:
-    branches: ["main", "develop"]
-  push:
-    branches: ["main", "develop"]
-  workflow_dispatch: {}
-
-permissions:
-  contents: read
-
-concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
-
-jobs:
-  ci:
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-          cache: pip
-
-      - name: Install deps (dev)
-        run: |
-          python -m pip install --upgrade pip
-          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
-          if [ -f requirements-dev.txt ]; then pip install -r requirements-dev.txt; fi
-
-          pip install ruff build
-
-      # ✅ Lint
-      - name: Lint (ruff)
-        run: |
-          ruff check .
-
-      # ✅ Build (배포 산출물 생성)
-      - name: Build (wheel/sdist)
-        run: |
-          python -m build
-          ls -al dist
-
-      - name: Upload build artifact (dist)
-        uses: actions/upload-artifact@v4
-        with:
-          name: ai-dist
-          path: dist/*
-          if-no-files-found: error
-          retention-days: 90
-```
+- workflows
+    
+    ```bash
+    name: AI CI
+    
+    on:
+      pull_request:
+        branches: ["main"]
+    
+      workflow_dispatch: {}
+    
+    permissions:
+      contents: write
+    
+    concurrency:
+      group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+      cancel-in-progress: true
+    
+    jobs:
+      ci:
+        runs-on: ubuntu-latest
+    
+        steps:
+          - name: Checkout
+            uses: actions/checkout@v4
+    
+          - name: Set up Python
+            uses: actions/setup-python@v5
+            with:
+              python-version: "3.11"
+              cache: pip
+    
+          - name: Install deps (dev)
+            run: |
+              python -m pip install --upgrade pip
+    
+              # 프로젝트 의존성
+              if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+    
+              # 개발/테스트 도구 의존성
+              if [ -f requirements-dev.txt ]; then pip install -r requirements-dev.txt; fi
+    
+              pip install ruff build
+    
+          - name: Lint (ruff)
+            run: |
+              ruff check .
+    
+          - name: Build (wheel/sdist)
+            run: |
+              python -m build
+              ls -al dist
+    
+          - name: Upload build artifact (dist)
+            uses: actions/upload-artifact@v4
+            with:
+              name: ai-dist
+              path: dist/*
+              if-no-files-found: error
+              retention-days: 30
+    ```
+    
 
 ## 4. 결론 및 향후 계획
 
@@ -380,11 +450,3 @@ jobs:
     3. CI 프로세스 보완 및 강화:
         - 현재 실행 파일(artifacts) 배포 방식에서 컨테이너를 사용하는 Docker 이미지 기반 배포로 전환하여 로컬-운영 환경 간의 완벽한 일치성을 확보할예정
         - AWS Secret Manager, Parameter 와 같은 중앙집중형 관리 서비스를 이용해 보안성을 높이고 관리의 효율성을 높일 예정
-
-- 결론
-    - CI를 왜 사용했고 사용해서 어떤 효과를 얻었다를 서술
-    - 한계점 서술
-        - CD 미도입, 다운타입 존재, 롤백전략, 개별 레포 관리 부담 등
-- 향후 계획(향후 개선 방향)
-    - 다음으로 어떤 단계로 나아갈지 서술하기 (CD)
-    - CI를 어떻게 보완할지 서술
