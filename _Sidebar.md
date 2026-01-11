@@ -23,6 +23,7 @@
 
 ### [Frontend](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/%F0%9F%93%B1Frontend-Wiki)
 - [Frontend - 기술 스택 선정](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/1%EB%8B%A8%EA%B3%84%E2%80%90%EA%B8%B0%EC%88%A0%E2%80%90%EC%8A%A4%ED%83%9D%E2%80%90%EC%84%A0%EC%A0%95)
+- [Frontend - 유저 플로우 차트](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/2%EB%8B%A8%EA%B3%84-%EC%9C%A0%EC%A0%80-%ED%94%8C%EB%A1%9C%EC%9A%B0-%EC%B0%A8%ED%8A%B8)
 
 ---
 
