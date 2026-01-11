@@ -300,6 +300,7 @@ CD 도구를 선택하는 우선순위는 다음과 같음
 
 ## 3. CD 파이프라인 설계 및 명세
 
+### CD 범위 설계 
 - CD에는 Continuous Delivery와 Continuous Deployment 두가지가 있음
 
 #### Continuous Delivery
@@ -326,7 +327,6 @@ CD 도구를 선택하는 우선순위는 다음과 같음
 - 댕동여지도는 현재 서비스 초기 상황으로 빠르게 서비스를 개발하고 배포해야함, 이를 통해서 빠르게 시장에서의 수요성을 검증하고 배포주기를 단축해서 사용자들에게 다양한 경험을 제공하는 것이 중요하다고 판단되므로 Continuous Deployent를 사용하기로 결정함
 - 기존 수동 배포 방식에서는 주2번 새벽시간에 배포를 해야하므로 DevOps 개발자의 부담이 컸고 휴먼 에러 발생 가능성이 있었지만, Continuous Deployment를 도입하면 이러한 부담을 줄이고 배포 주기를 짧게 가져갈 수 있을것으로 판단됨
 
-
 ### 파이프라인 개요
 
 - FE, BE, AI
@@ -335,11 +335,11 @@ CD 도구를 선택하는 우선순위는 다음과 같음
     - FE는 정적 서빙 → 사실상 무중단 배포
     - BE는 Blue/Green 으로 배포 → 포트 번호 변경하기
     - AI → 사실상 불가능 (신경 안써도될듯?)
-- 배포전략
-    - 선택이유
-    - Rolling, Blue/Green, Canary등
+- [x] 배포전략
+    - [x] 선택이유
+    - [x] Rolling, Blue/Green, Canary등
     - 프론트엔드
-        - nginx reload (무중단이긴 한데 완전 무중단은 아닐 수도)
+        - caddy reload (무중단이긴 한데 완전 무중단은 아닐 수도)
     - 백엔드
         - blue/green
         - rolling이나 canary는 무조건 다중 인스턴스가 필요하기 때문
@@ -348,6 +348,28 @@ CD 도구를 선택하는 우선순위는 다음과 같음
         - 기존 애플리케이션 정지 → 새로운 버전으로 애플리케이션 실행
         - AI 기능은 10부터 4시까지 운영 종료 (6시간)
             - 9시 59분에 들어온 분석 요청은 진행하고 응답해줌
+
+### 배포 전략 
+
+#### 현재 배포 방식의 문제점
+- 댕동여지도는 사용자가 제일 적을것으로 예상되는 시간인 3시에 배포를 진행하며 다운타임은 10~20분정도 될것으로 예상됨
+- 이러한 다운타임의 발생하는 동안은 사용자는 서비스를 사용할 수 없다는게 가장 큰 문제
+- 배포 실패 시 이전 버전으로 롤백을 해야되기 때문에 다운타임이 연장될 수 있다는 잠재적 위험이 존재하며 이는 개발자들에게 부담으로 이어질 수 있음
+- 매번 서비스를 중단하고 배포해야하므로 배포 주기가 길어지고 코드반영을 모았다가 한번에 하게됨
+- 긴급한 보안 패치나 기능 수정이 필요할 때도 서비스 중단 일정을 조율해야 하므로 대응 속도가 느려짐
+
+#### 무중단 배포의 필요성
+- 무중단 배포는 다운타임이 발생하지 않아 사용자는 시간과 장소애 구애받지 않고 서비스를 이용할 수 있음
+- 자동화된 무중단 배포 파이프라인(CI/CD)을 통해 배포 과정에서의 인적 오류를 줄이고, 개발자와 운영진의 심리적·업무적 부담을 완화할 수 있음
+- 서비스 점검 공지, 일정 조율, CS 대응 등에 소모되던 운영 리소스를 서비스 핵심 기능 개발과 품질 향상에 집중시킬 수 있음
+- 변경 사항을 한꺼번에 모아 배포하는 '빅뱅 배포'의 위험을 방지하고, 작은 단위의 업데이트를 수시로 반영하여 서비스 개선 속도를 높일 수 있음
+- 치명적인 버그나 보안 취약점 발견 시, 서비스 중단 없이 즉각적인 패치를 적용함으로써 비즈니스 연속성을 유지하고 리스크를 최소화할 수 있음
+
+#### 배포 방식 선정
+- 무중단 배포 방식으로는 Rolling, Canary, Blue/Green등이 있고, 댕동여지도 는 단일 인스턴스 상황에서 **Blue/Green**이 적합하다고 판단했음 그 근거는 아래와 같음
+	- Blue/Green 방식은 새로운 버전을 띄운 후, 사용자 트래픽을 보내기 전에 미리 접속해 볼 수 있으며, 만약 새로운 버전에서 문제가 발생한다면 포트만 바꿔서 트래픽을 다시 이전버전으로 보내 피해를 최소화할 수 있어 적합하다고 판단함
+	-  Rolling 배포 방식 보통 여러 대의 서버가 있을 때 하나씩 교체하는 방식으로 인스턴스가 1개인 경우, 기존 앱을 끄고 새 앱을 켜야 하므로 무조건적으로 다운타임이 발생함
+	- Canary 배포 방식은 트래픽의 일부만 새 버전으로 보내는 방식으로 이를 위해선 매우 정교한 라우팅 설정이 필요하며, 단일 인스턴스 에서 운영하는 서비스에서는 불필요한 인력 소비로 이어질 수 있음
 
 ### 파이프라인 다이어그램
 
@@ -365,6 +387,143 @@ CD 도구를 선택하는 우선순위는 다음과 같음
         1. current가 다시 backup을 가리키도록 갱신
         2. nginx config (포트) 수정 및 reload
     2. 성공하면 끝
+
+#### 프론트엔드 CD 스크립트
+
+```yaml
+# (권장) 에러 발생 시 즉시 실패 + 미정의 변수 사용 금지 + 파이프 실패 감지
+# set -euo pipefail
+
+# === 경로 설정 (요청하신 경로 반영) ===
+
+DEPLOY_DIR="/opt/daeng-map/frontend"            # FE 배포 루트 디렉토리 (current/backup/releases가 여기 아래에 위치)
+RELEASES_DIR="${DEPLOY_DIR}/releases"           # 릴리즈 버전들이 쌓이는 폴더 (SHA별 디렉토리)
+TEMP_DIR="/tmp/fe-deploy-${GITHUB_SHA}"         # scp-action이 업로드한 임시 디렉토리(서버 /tmp 아래)
+
+NEW_VERSION_DIR="${RELEASES_DIR}/${GITHUB_SHA}" # 이번 배포 버전 디렉토리 (커밋 SHA 기준)
+CURRENT_LINK="${DEPLOY_DIR}/current"            # Caddy가 바라보는 “현재 서비스” 심볼릭 링크
+BACKUP_LINK="${DEPLOY_DIR}/backup"              # 롤백을 위한 “직전 서비스” 심볼릭 링크
+
+echo "🚀 배포 시작: ${GITHUB_SHA}"              # 로그 출력 (이번 배포 버전 확인)
+
+# 폴더 생성 (권한 에러 발생 시 sudo chown 확인 필요)
+mkdir -p ${RELEASES_DIR}                        # releases 폴더가 없으면 생성 (-p라서 이미 있으면 넘어감)
+
+# 1. 파일 이동 (Temp -> Releases)
+echo "📦 파일 이동 중..."                       # 파일 이동 시작 로그
+
+if [ -d "${TEMP_DIR}" ]; then                   # TEMP_DIR이 “디렉토리”로 존재하는지 확인
+    mv ${TEMP_DIR} ${NEW_VERSION_DIR}           # 임시 업로드 폴더를 releases/<SHA>로 이동(=릴리즈 확정)
+else
+    echo "❌ 전송된 파일이 없습니다."              # TEMP_DIR이 없으면 전송 실패/경로 문제
+    exit 1                                      # 배포 실패 처리(워크플로우 실패)
+fi
+
+# 2. 백업 링크 갱신 (현재 current가 있다면 backup으로 지정)
+if [ -L "${CURRENT_LINK}" ]; then               # current가 “심볼릭 링크”인지 확인(첫 배포면 없을 수 있음)
+  TARGET=$(readlink "${CURRENT_LINK}")          # current가 실제로 가리키는 경로를 읽어옴(직전 릴리즈)
+  ln -sfn "${TARGET}" "${BACKUP_LINK}"          # backup 링크를 직전 릴리즈로 강제 교체(-s 심링크, -f 덮어쓰기, -n 링크 자체 교체)
+  echo "cw 백업 링크 갱신: ${BACKUP_LINK} -> ${TARGET}"  # 백업 링크가 어디를 가리키는지 로그 출력
+fi
+
+# 3. Current 링크 교체 (새 버전 적용)
+ln -sfn "${NEW_VERSION_DIR}" "${CURRENT_LINK}"  # current 링크를 이번 릴리즈로 원자적으로 스왑(서비스 대상 전환)
+echo "✨ Current 링크 교체: ${CURRENT_LINK} -> ${NEW_VERSION_DIR}"  # 전환 로그
+
+# 4. Caddy Reload
+echo "🔄 Caddy 설정을 리로드합니다..."            # Caddy 리로드 시작 로그
+sudo caddy reload --config /etc/caddy/Caddyfile # Caddy 설정 재로딩(새 current 경로 반영 목적, sudo 필요할 수 있음)
+
+# 5. 헬스 체크
+echo "🏥 헬스 체크 시작..."                       # 헬스 체크 시작 로그
+
+HEALTH_CHECK_URL="http://localhost"             # 로컬에서 서비스가 뜨는 주소(80 가정)
+IS_HEALTHY=0                                    # 헬스 체크 성공 여부 플래그(0=실패, 1=성공)
+
+for i in {1..10}; do                             # 최대 10회 재시도
+  HTTP_CODE=$(curl -o /dev/null -s -w "%{http_code}\n" ${HEALTH_CHECK_URL}) # 응답 바디 버리고 상태코드만 출력
+  if [ "$HTTP_CODE" == "200" ]; then             # 200 OK면 성공으로 간주
+    echo "✅ 헬스 체크 성공! (Code: $HTTP_CODE)"     # 성공 로그
+    IS_HEALTHY=1                                 # 성공 플래그 세팅
+    break                                        # 루프 종료
+  else
+    echo "⚠️ 체크 실패 ($HTTP_CODE). 5초 대기... ($i/10)" # 실패 로그 + 재시도 안내
+    sleep 5                                      # 5초 대기 후 재시도
+  fi
+done
+
+# 6. 실패 시 롤백 (Rollback)
+if [ "$IS_HEALTHY" -eq 0 ]; then                 # 끝까지 성공 못 하면(=0이면)
+  echo "🚨 배포 실패! 롤백을 진행합니다."           # 롤백 시작 로그
+  
+  if [ -L "${BACKUP_LINK}" ]; then               # backup 링크가 있으면
+    PREV_TARGET=$(readlink "${BACKUP_LINK}")     # backup이 가리키는(직전) 경로를 읽어옴
+    ln -sfn "${PREV_TARGET}" "${CURRENT_LINK}"   # current를 직전 버전으로 되돌림(링크 스왑)
+    echo "🔙 Current 링크 복구: ${PREV_TARGET}"    # 복구 로그
+    
+    sudo caddy reload --config /etc/caddy/Caddyfile # 롤백 반영을 위해 Caddy 재리로드
+    echo "🔄 Caddy 롤백 리로드 완료"               # 리로드 완료 로그
+    exit 1                                       # 배포 실패로 처리(워크플로우 실패)
+  else
+    echo "❌ 롤백할 백업본이 없습니다. 수동 확인이 필요합니다." # 첫 배포 등으로 백업이 없을 수 있음
+    exit 1                                       # 실패 처리
+  fi
+else
+  echo "🎉 배포 성공!"                            # 성공 로그
+  
+  # (선택 사항) 디스크 용량 관리를 위해 오래된 릴리즈 삭제 (최근 5개 유지)
+  cd ${RELEASES_DIR} && ls -t | tail -n +6 | xargs -I {} rm -rf {} # 최신 5개 제외하고 나머지 삭제
+fi
+```
+
+- 프론트엔드는 정적 배포를 수행하기 때문에 문제가 발생한다면 롤백 스크립트를 실행해서 심볼릭 링크만 실행해서 current버전을 가리키던 심볼릭 링크를 backup으로만 바꿔주면 되기 때문에 웹서버 Caddy를 Reload만 해주면 되기 때문에 0~1초의 순간적인 다운타임이 발생할 것으로 예상됨
+
+#### 프론트엔드 플로우차트
+
+```mermaid
+flowchart TD
+    %% 스타일
+    classDef start fill:#333,stroke:#fff,stroke-width:2px,color:#fff;
+    classDef process fill:#e1f5fe,stroke:#01579b,stroke-width:2px;
+    classDef decision fill:#fff9c4,stroke:#fbc02d,stroke-width:2px;
+    classDef success fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef fail fill:#ffebee,stroke:#c62828,stroke-width:2px;
+
+    Start([🚀 FE CD 시작<br/>GITHUB_SHA]):::start
+
+    Start --> MkReleases[📁 releases 폴더 준비<br/>mkdir -p RELEASES_DIR]:::process
+    MkReleases --> CheckTemp{TEMP_DIR 존재?<br/>/tmp/fe-deploy-SHA}:::decision
+
+    CheckTemp -- "No" --> NoTemp([❌ 실패: 전송된 파일 없음<br/>exit 1]):::fail
+    CheckTemp -- "Yes" --> MoveRelease[📦 파일 이동<br/>mv TEMP_DIR → releases/SHA]:::process
+
+    MoveRelease --> CheckCurrent{CURRENT_LINK가 심볼릭 링크인가?}:::decision
+    CheckCurrent -- "Yes" --> ReadCurrent[🔎 current 타겟 조회<br/>readlink CURRENT_LINK]:::process
+    ReadCurrent --> UpdateBackup[🧷 backup 링크 갱신<br/>ln -sfn TARGET → BACKUP_LINK]:::process
+
+    CheckCurrent -- "No" --> SwapCurrent
+    UpdateBackup --> SwapCurrent[✨ current 링크 스왑<br/>ln -sfn releases/SHA → CURRENT_LINK]:::process
+
+    SwapCurrent --> ReloadCaddy[🔄 Caddy reload<br/>sudo caddy reload]:::process
+    ReloadCaddy --> HCInit[🏥 헬스체크 준비<br/>IS_HEALTHY=0]:::process
+    HCInit --> HCLoop{헬스체크 결과가 200인가?<br/>최대 10회, 5초 간격}:::decision
+
+    HCLoop -- "200 OK" --> Success[🎉 배포 성공]:::success
+    HCLoop -- "Not 200" --> Wait[⏳ 5초 대기<br/>sleep 5]:::process
+    Wait --> HCLoop
+
+    HCLoop -- "10회 모두 실패" --> RollbackStart[🚨 배포 실패 감지]:::fail
+    RollbackStart --> HasBackup{BACKUP_LINK가 심볼릭 링크인가?}:::decision
+    HasBackup -- "No" --> NoBackup([❌ 롤백 불가: backup 없음<br/>exit 1]):::fail
+
+    HasBackup -- "Yes" --> ReadBackup[🔎 backup 타겟 조회<br/>readlink BACKUP_LINK]:::process
+    ReadBackup --> RevertCurrent[🔙 current 복구<br/>ln -sfn PREV_TARGET → CURRENT_LINK]:::process
+    RevertCurrent --> ReloadRollback[🔄 Caddy 롤백 reload<br/>sudo caddy reload]:::process
+    ReloadRollback --> FailExit([❌ 배포 실패 종료<br/>exit 1]):::fail
+
+    Success --> Cleanup[🗑️ 오래된 릴리즈 정리<br/>최근 5개 유지]:::process
+    Cleanup --> Done([✅ 종료]):::success
+```
 
 ### 백엔드
 
@@ -391,6 +550,211 @@ CD 도구를 선택하는 우선순위는 다음과 같음
     - 서비스 과정에서 에러 발생 → 모니터링 통해서 확인하고 → 디스코드에서 확인 → 수동 대응
         - 즉각적인 대응을 해도 어느정도의 다운타임은 발생
 
+#### 백엔드 CD 스크립트
+
+```yaml
+set -e # 중간에 에러(리턴코드 != 0) 발생하면 즉시 종료해서, 실패를 조기에 감지
+
+# === 설정 변수 ===
+BASE_DIR="/opt/daeng-map/backend"                 # 백엔드 배포 루트 디렉토리
+RELEASES_DIR="${BASE_DIR}/releases"               # 릴리즈(버전)들을 SHA별로 쌓아두는 폴더
+NEW_RELEASE_DIR="${RELEASES_DIR}/${GITHUB_SHA}"   # 이번 배포 릴리즈 폴더(커밋 SHA 기준)
+TEMP_JAR_DIR="/tmp/be-deploy-${GITHUB_SHA}"       # scp로 업로드된 임시 JAR 위치(/tmp 하위)
+UPSTREAM_CONF="/etc/caddy/conf.d/upstream.caddy"  # Caddy가 import 해서 reverse_proxy 대상 포트를 읽는 파일(가정)
+
+# === 1. 포트 확인 및 결정 ===
+# (주석) 여기서는 “현재 살아있는 포트”를 판별해, 반대편 포트로 새 버전을 띄우는 포트 스위칭 방식을 사용
+# (주의) 주석에는 3000이라 적혀 있지만 실제 코드는 8080/8081을 씀
+
+IS_8080_ALIVE=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/api/health || echo "fail")
+# - curl로 8080 포트의 헬스 체크를 호출해서 HTTP 상태코드만 가져옴
+# - -s: silent(조용히), -o /dev/null: 바디 버림, -w: 상태코드만 출력
+# - curl 자체가 실패(연결 불가 등)하면 "fail"을 찍도록 처리(스크립트가 set -e로 죽지 않게)
+
+if [ "$IS_8080_ALIVE" == "200" ]; then            # 8080이 정상(200)이라면, 현재 트래픽은 8080이라고 판단
+  TARGET_PORT=8081                                # 새 버전은 반대편인 8081에 띄움 (Green)
+  CURRENT_PORT=8080                               # 현재 서비스 포트는 8080 (Blue)
+else                                              # 8080이 살아있지 않다면(혹은 200이 아니라면)
+  TARGET_PORT=8080                                # 새 버전을 8080에 띄움
+  CURRENT_PORT=8081                               # 현재 서비스 포트는 8081이라고 가정
+fi
+
+echo "🔵 현재 활성 포트: $CURRENT_PORT"            # 현재 트래픽을 받는 포트(추정)를 로그로 출력
+echo "🟢 배포 타겟 포트: $TARGET_PORT"             # 새 버전을 띄울 포트를 로그로 출력
+
+# === 2. 파일 준비 ===
+mkdir -p ${NEW_RELEASE_DIR}                       # 이번 릴리즈 디렉토리 생성(없으면 생성)
+mv ${TEMP_JAR_DIR}/*.jar ${NEW_RELEASE_DIR}/app.jar
+# - 임시 업로드 폴더에 있는 jar를 릴리즈 폴더로 이동
+# - 파일명을 app.jar로 고정하여 실행 커맨드를 단순화
+# - (주의) TEMP_JAR_DIR 아래에 jar가 없으면 mv가 실패할 수 있음
+
+# 기존에 해당 포트에서 돌고 있는 프로세스가 있다면 확실히 종료 (Zombie 방지)
+PID_TO_KILL=$(lsof -ti :${TARGET_PORT} || true)
+# - 타겟 포트(새 버전 띄울 포트)를 점유 중인 PID를 조회
+# - lsof -t: PID만 출력, -i :PORT: 해당 포트 사용 프로세스
+# - lsof가 결과가 없거나 실패해도 set -e로 죽지 않도록 || true 처리
+
+if [ -n "$PID_TO_KILL" ]; then                    # 포트 점유 PID가 존재하면(비어있지 않으면)
+  echo "🧹 타겟 포트($TARGET_PORT)의 기존 프로세스 정리 (PID: $PID_TO_KILL)..."  # 정리 로그
+  kill -9 $PID_TO_KILL || true                    # 강제 종료(SIGKILL). 실패해도 계속 진행
+fi
+
+# === 3. 새 애플리케이션 실행 ===
+echo "🚀 애플리케이션 시작 (Port: $TARGET_PORT)..." # 새 애플리케이션 기동 로그
+
+nohup java -jar -Dserver.port=${TARGET_PORT} \
+  -Dspring.profiles.active=prod \
+  ${NEW_RELEASE_DIR}/app.jar > ${NEW_RELEASE_DIR}/app.log 2>&1 &
+# - nohup: SSH 세션이 끊겨도 프로세스가 계속 돌도록 함
+# - java -jar: Spring Boot JAR 실행
+# - -Dserver.port=...: 서버 포트를 타겟 포트로 지정 (8080/8081 스위칭)
+# - -Dspring.profiles.active=prod: 프로덕션 프로필로 실행
+# - stdout/stderr를 app.log에 리다이렉트해서 로그를 릴리즈 폴더에 저장
+# - &: 백그라운드 실행
+
+NEW_PID=$!                                        # 방금 백그라운드로 띄운 프로세스의 PID 저장
+echo "📝 새 프로세스 PID: $NEW_PID"                # 새 프로세스 PID 로그 출력
+
+# === 4. 헬스 체크 (Wait for Boot) ===
+echo "🏥 헬스 체크 시작..."                       # 헬스 체크 시작 로그
+HEALTH_CHECK_URL="http://localhost:${TARGET_PORT}/api/health" # 타겟 포트로 헬스 체크 엔드포인트 호출
+IS_HEALTHY=0                                      # 헬스 성공 여부 플래그(0=실패, 1=성공)
+
+for i in {1..10}; do                               # 최대 10번 시도
+  sleep 5                                          # 5초 대기(부팅 시간 고려)
+  HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" ${HEALTH_CHECK_URL} || echo "fail")
+  # - 타겟 포트의 헬스 체크 호출 후 상태코드만 얻음
+  # - 실패하면 "fail"로 대체해서 스크립트가 죽지 않게 함
+
+  if [ "$HTTP_CODE" == "200" ]; then               # 200이면 서비스가 정상 기동했다고 판단
+    echo "✅ 헬스 체크 성공! (Port: $TARGET_PORT)"   # 성공 로그
+    IS_HEALTHY=1                                   # 성공 플래그 ON
+    break                                          # 재시도 루프 종료
+  else
+    echo "⏳ 시작 대기 중... ($i/10) (Code: $HTTP_CODE)" # 아직 기동 중/실패 상태 로그
+  fi
+done
+
+# === 5. 결과 처리 및 트래픽 전환 ===
+if [ "$IS_HEALTHY" -eq 1 ]; then                   # 헬스 체크 성공 시에만 트래픽 전환을 수행
+    echo "🔄 Caddy 연결 변경 중 (Port: $TARGET_PORT)..." # 프록시 대상 변경 로그
+    
+    echo "reverse_proxy localhost:${TARGET_PORT}" | tee ${UPSTREAM_CONF}
+    # - upstream.caddy 파일 내용을 “reverse_proxy localhost:<타겟포트>” 한 줄로 덮어씀
+    # - (중요) /etc/caddy/... 권한이 root인 경우가 많아서 여기서 Permission denied가 날 수 있음
+    # - 그런 경우: echo ... | sudo tee ${UPSTREAM_CONF} >/dev/null 로 바꾸는 게 안전
+
+    if sudo caddy reload --config /etc/caddy/Caddyfile; then
+        # - Caddy 설정 리로드로, reverse_proxy 대상이 새 포트로 바뀐 것을 반영
+        # - 성공하면 트래픽이 TARGET_PORT로 이동했다고 볼 수 있음(설정이 정상이라면)
+        echo "🎉 배포 성공 및 트래픽 전환 완료."       # 성공 로그
+        
+        # === 6. 구버전 종료 ===
+        OLD_PID=$(lsof -ti :${CURRENT_PORT} || true) # 기존 포트를 점유 중인 프로세스 PID 찾기
+        if [ -n "$OLD_PID" ]; then                   # 구버전 PID가 존재하면
+            echo "🛑 구버전 프로세스 종료 (Port: $CURRENT_PORT, PID: $OLD_PID)..." # 종료 로그
+            kill -15 $OLD_PID                         # 정상 종료(SIGTERM) 시도 (graceful)
+            sleep 5                                   # 종료 대기
+            kill -9 $OLD_PID 2>/dev/null || true       # 안 죽으면 강제 종료(SIGKILL), 에러 무시
+        fi
+    else
+        echo "🚨 Caddy Reload 실패! 롤백합니다."       # 리로드 실패 시 트래픽 전환 실패로 간주
+        
+        echo "reverse_proxy localhost:${CURRENT_PORT}" | tee ${UPSTREAM_CONF}
+        # - upstream.caddy를 기존 포트로 되돌림(롤백)
+        # - (여기도 권한 문제 가능. sudo tee 권장)
+
+        sudo caddy reload --config /etc/caddy/Caddyfile # 롤백 설정 반영을 위해 리로드
+        kill -9 $NEW_PID                                # 새로 띄운 프로세스 강제 종료
+        exit 1                                          # 배포 실패로 처리(워크플로우 실패)
+    fi
+else
+    echo "❌ 헬스 체크 실패. 배포를 중단하고 새 프로세스를 종료합니다." # 헬스 실패 로그
+    kill -9 $NEW_PID                                     # 새 프로세스 강제 종료(실패 버전 정리)
+    exit 1                                               # 배포 실패로 처리
+fi
+
+# (선택) 오래된 릴리즈 폴더 정리
+cd ${RELEASES_DIR} && ls -t | tail -n +6 | xargs -I {} rm -rf {}
+# - releases 디렉토리로 이동
+# - ls -t: 최신 수정시간 순으로 정렬
+# - tail -n +6: 6번째부터 끝까지(=최근 5개 제외한 나머지)
+# - xargs rm -rf: 오래된 릴리즈 폴더 삭제
+# - (주의) 삭제할 게 없을 때 xargs 동작이 애매할 수 있어 xargs -r 옵션을 권장yaml
+
+```
+
+- 백엔드는 Spring Boot 애플리케이션으로, 배포 중 서비스 중단을 최소화하기 위해 Blue/Green(포트 스위칭 기반) 배포를 적용
+
+- 단일 인스턴스 환경이라 인스턴스를 추가로 띄우는 방식의 Blue/Green은 제한적이므로 8080/8081 두 포트에 교대로 신규 버전을 기동한 뒤 프록시(Caddy) 업스트림을 스위칭하는 방식으로 트래픽을 전환
+
+#### 백엔드 CD 플로우 차트
+
+```mermaid
+flowchart TD
+  %% 스타일
+  classDef start fill:#333,stroke:#fff,stroke-width:2px,color:#fff;
+  classDef process fill:#e1f5fe,stroke:#01579b,stroke-width:2px;
+  classDef decision fill:#fff9c4,stroke:#fbc02d,stroke-width:2px;
+  classDef success fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+  classDef fail fill:#ffebee,stroke:#c62828,stroke-width:2px;
+
+  Start([🚀 BE CD 시작<br/>GITHUB_SHA]):::start
+
+  %% 0) 경로/변수 준비
+  Start --> Vars[🧩 변수 설정<br/>BASE_DIR / RELEASES_DIR / UPSTREAM_CONF]:::process
+
+  %% 1) 현재 포트 판별
+  Vars --> Check8080{8080 헬스체크 200인가?<br/>GET /api/health}:::decision
+  Check8080 -- "Yes" --> SetPorts1[🎯 포트 결정<br/>CURRENT=8080<br/>TARGET=8081]:::process
+  Check8080 -- "No" --> SetPorts2[🎯 포트 결정<br/>CURRENT=8081 가정<br/>TARGET=8080]:::process
+
+  SetPorts1 --> PrepRelease
+  SetPorts2 --> PrepRelease
+
+  %% 2) 릴리즈 준비 + 기존 타겟 포트 정리
+  PrepRelease[📦 릴리즈 준비<br/>mkdir releases/SHA<br/>mv tmp/*.jar → app.jar]:::process
+  PrepRelease --> KillTarget{타겟 포트 프로세스 존재?<br/>lsof -ti :TARGET}:::decision
+  KillTarget -- "Yes" --> KillTargetPID[🧹 타겟 포트 프로세스 강제 종료<br/>kill -9]:::process
+  KillTarget -- "No" --> StartNew
+
+  KillTargetPID --> StartNew
+
+  %% 3) 새 버전 기동
+  StartNew[🚀 새 버전 실행<br/>nohup java -jar<br/>-Dserver.port=TARGET]:::process
+  StartNew --> HealthLoop{헬스체크 성공?<br/>최대 10회 / 5초 간격}:::decision
+
+  HealthLoop -- "200 OK" --> SwitchUpstream
+  HealthLoop -- "Not 200" --> Wait[⏳ 5초 대기<br/>sleep 5]:::process
+  Wait --> HealthLoop
+
+  %% 4) 트래픽 전환(Caddy)
+  SwitchUpstream[🔁 업스트림 변경<br/>upstream.caddy에<br/>reverse_proxy localhost:TARGET]:::process
+  SwitchUpstream --> ReloadCaddy{Caddy reload 성공?<br/>sudo caddy reload}:::decision
+
+  %% 5) 성공 시 구버전 종료
+  ReloadCaddy -- "Yes" --> KillOld{구버전 포트 프로세스 존재?<br/>lsof -ti :CURRENT}:::decision
+  KillOld -- "Yes" --> StopOld[🛑 구버전 종료<br/>kill -15 → sleep → kill -9]:::process
+  KillOld -- "No" --> Cleanup
+
+  StopOld --> Cleanup
+
+  %% 6) 실패 처리: Caddy reload 실패 시 롤백
+  ReloadCaddy -- "No" --> RollbackUpstream[↩️ 업스트림 롤백<br/>reverse_proxy localhost:CURRENT]:::process
+  RollbackUpstream --> ReloadRollback[🔄 Caddy 롤백 reload]:::process
+  ReloadRollback --> KillNewOnFail[❌ 새 프로세스 종료<br/>kill -9 NEW_PID]:::process
+  KillNewOnFail --> FailExit([❌ 배포 실패 종료<br/>exit 1]):::fail
+
+  %% 7) 헬스 체크 실패 시 중단
+  HealthLoop -- "10회 모두 실패" --> KillNewHealthFail[❌ 헬스 실패<br/>새 프로세스 종료<br/>kill -9 NEW_PID]:::process
+  KillNewHealthFail --> FailExit
+
+  %% 8) 성공 후 정리
+  Cleanup[🗑️ 오래된 릴리즈 정리<br/>최근 5개 유지]:::process
+  Cleanup --> Success([🎉 배포 성공]):::success
+```
+
 ### AI
 
 1. 아티팩트 다운로드
@@ -398,6 +762,147 @@ CD 도구를 선택하는 우선순위는 다음과 같음
     1. 인스턴스 환경 변수로 애플리케이션 포트 번호 저장돼 있음
 3. 현재 애플리케이션 종료
 4. 새로 애플리케이션 실행
+
+#### AI CD 스크립트
+
+```yaml
+set -e  # 중간에 하나라도 실패(리턴코드 != 0)하면 즉시 종료해서 실패를 빠르게 감지
+
+# === 설정 ===
+DEPLOY_ROOT="/opt/daeng-map/ai"                       # AI 서버 코드가 배포될 실제 디렉토리(소스가 풀릴 위치)
+TEMP_ZIP="/tmp/ai-deploy-${GITHUB_SHA}/dist/ai-source.zip" # EC2로 전송된 zip 파일의 경로(전송 경로 구조를 가정)
+
+VENV_PATH="${DEPLOY_ROOT}/venv"                       # 서버에 생성/유지할 Python 가상환경 경로(배포마다 재사용)
+
+echo "🚀 AI 서버 배포 시작..."                         # 배포 시작 로그
+
+# 1. 폴더 준비 및 소스코드 압축 해제
+mkdir -p ${DEPLOY_ROOT}                               # 배포 루트 폴더가 없으면 생성(-p: 이미 있으면 넘어감)
+
+# (선택) 기존 코드 백업이 필요하면 여기서 cp/rsync로 백업 가능
+# 여기서는 zip을 풀어서 DEPLOY_ROOT에 덮어쓰는 방식으로 진행
+
+unzip -o ${TEMP_ZIP} -d ${DEPLOY_ROOT}                # zip 파일을 DEPLOY_ROOT로 압축 해제(-o: 기존 파일이 있어도 덮어쓰기)
+rm -rf "/tmp/ai-deploy-${GITHUB_SHA}"                 # 임시 업로드 디렉토리 정리(디스크 공간 회수)
+
+# 2. 의존성 설치 (requirements.txt 변경 시 반영)
+echo "📦 의존성 설치 중..."                            # 의존성 설치 시작 로그
+
+if [ ! -d "${VENV_PATH}" ]; then                      # 가상환경 폴더가 없으면(첫 배포/초기 세팅)
+  python3 -m venv ${VENV_PATH}                        # python venv 생성
+fi
+
+source ${VENV_PATH}/bin/activate                      # 가상환경 활성화(이후 pip는 venv에 설치됨)
+
+pip install --upgrade pip                             # pip 최신으로 업그레이드(패키지 설치 안정성 개선 목적)
+
+if [ -f "${DEPLOY_ROOT}/requirements.txt" ]; then     # requirements.txt가 존재하면
+    pip install -r ${DEPLOY_ROOT}/requirements.txt    # 요구 패키지 설치/업데이트(변경 사항 반영)
+fi
+
+# 3. 기존 애플리케이션 종료 (Port 기반)
+echo "🛑 기존 프로세스 종료 중 (Port: ${APP_PORT})..." # 현재 포트를 사용 중인 기존 AI 서버 프로세스를 종료할 것임을 로그로 표시
+
+PID=$(lsof -t -i:${APP_PORT} || true)                 # APP_PORT를 점유 중인 프로세스 PID 조회
+# - lsof -t: PID만 출력
+# - -i:PORT: 해당 포트를 사용하는 프로세스 검색
+# - || true: 프로세스가 없거나 lsof가 실패해도(set -e로) 스크립트가 죽지 않게 처리
+
+if [ -n "$PID" ]; then                                # PID가 비어있지 않으면(=실행 중 프로세스가 있으면)
+  echo " - Found PID: $PID. Killing..."               # 어떤 PID를 종료할지 출력
+  kill -15 $PID                                       # SIGTERM으로 정상 종료(Graceful shutdown) 시도
+
+  sleep 5                                             # 종료될 시간을 조금 대기(5초)
+
+  if kill -0 $PID 2>/dev/null; then                   # 아직 프로세스가 살아있는지 확인(kill -0: 신호 안 보내고 존재 여부만 체크)
+    echo " - Force killing PID: $PID"                 # 아직 살아있으면 강제 종료 안내
+    kill -9 $PID                                      # SIGKILL로 강제 종료(즉시 종료)
+  fi
+else
+  echo " - 실행 중인 프로세스가 없습니다."             # 기존 프로세스가 없으면 그냥 넘어감(첫 배포 등)
+fi
+
+# 4. 새 애플리케이션 실행
+echo "🔥 새 애플리케이션 실행 중..."                   # 새 서버 기동 시작 로그
+cd ${DEPLOY_ROOT}                                     # 실행 위치를 배포 루트로 이동(코드 기준 상대경로 문제 방지)
+
+nohup uvicorn main:app --host 0.0.0.0 --port ${APP_PORT} > app.log 2>&1 &
+# - nohup: SSH 세션 종료 후에도 프로세스가 계속 실행되도록 함
+# - uvicorn main:app: FastAPI 앱(main.py의 app 객체)을 실행
+# - --host 0.0.0.0: 외부에서도 접속 가능하도록 바인딩
+# - --port APP_PORT: 지정 포트로 실행
+# - > app.log 2>&1: 표준 출력/에러를 app.log로 저장
+# - &: 백그라운드 실행
+
+sleep 3                                               # 프로세스가 뜰 시간을 짧게 대기(너무 짧으면 느린 부팅에서 실패로 오판 가능)
+NEW_PID=$(lsof -t -i:${APP_PORT})                      # 해당 포트를 점유한 프로세스 PID 확인(새로 뜬 프로세스가 있는지 체크)
+
+if [ -n "$NEW_PID" ]; then                             # 새 PID가 있으면 정상 기동으로 판단
+  echo "✅ 배포 성공! (PID: $NEW_PID, Port: ${APP_PORT})" # 성공 로그 출력
+else
+  echo "❌ 배포 실패: 프로세스가 실행되지 않았습니다. 로그를 확인하세요." # 실패 로그
+  tail -n 20 app.log                                   # app.log 마지막 20줄 출력(원인 파악 도움)
+  exit 1                                               # 워크플로우 실패 처리
+fi
+```
+- AI서버는 한대만 실행하는 것도 큰 비용이들기 때문에 Blue/Green 배포를 수행하도록 스케일 아웃 또는 스케일 업하기는 현실적으로 어려워 중단 배포 방식을 선택했음
+
+#### AI CD 플로우차트
+
+```mermaid
+flowchart TD
+  %% 스타일
+  classDef start fill:#333,stroke:#fff,stroke-width:2px,color:#fff;
+  classDef process fill:#e1f5fe,stroke:#01579b,stroke-width:2px;
+  classDef decision fill:#fff9c4,stroke:#fbc02d,stroke-width:2px;
+  classDef success fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+  classDef fail fill:#ffebee,stroke:#c62828,stroke-width:2px;
+
+  Start([🚀 AI CD 시작<br/>GITHUB_SHA / APP_PORT]):::start
+
+  %% 0) 변수/폴더 준비
+  Start --> SetVars[🧩 변수 설정<br/>DEPLOY_ROOT / TEMP_ZIP / VENV_PATH]:::process
+  SetVars --> MkDeployRoot[📁 배포 폴더 준비<br/>mkdir -p DEPLOY_ROOT]:::process
+
+  %% 1) 소스 압축 해제 및 임시폴더 정리
+  MkDeployRoot --> Unzip[📦 소스코드 반영<br/>unzip TEMP_ZIP -> DEPLOY_ROOT]:::process
+  Unzip --> CleanTmp[🧹 임시 업로드 폴더 삭제<br/>rm -rf tmp deploy dir]:::process
+
+  %% 2) 가상환경/의존성 설치
+  CleanTmp --> CheckVenv{venv 폴더 존재?}:::decision
+  CheckVenv -- "No" --> CreateVenv[🐍 venv 생성<br/>python3 -m venv]:::process
+  CheckVenv -- "Yes" --> ActivateVenv
+
+  CreateVenv --> ActivateVenv[✅ venv 활성화<br/>source venv bin activate]:::process
+  ActivateVenv --> UpgradePip[⬆️ pip 업그레이드<br/>pip install --upgrade pip]:::process
+  UpgradePip --> HasReq{requirements.txt 존재?}:::decision
+  HasReq -- "Yes" --> InstallReq[📦 의존성 설치<br/>pip install -r requirements]:::process
+  HasReq -- "No" --> StopOld
+
+  InstallReq --> StopOld
+
+  %% 3) 기존 프로세스 종료
+  StopOld[🛑 기존 프로세스 탐색<br/>lsof -t -i:APP_PORT]:::process
+  StopOld --> HasOldPID{PID 존재?}:::decision
+  HasOldPID -- "No" --> StartNew
+  HasOldPID -- "Yes" --> KillTerm[🧯 정상 종료 시도<br/>kill -15]:::process
+  KillTerm --> WaitKill[⏳ 종료 대기<br/>sleep 5]:::process
+  WaitKill --> StillAlive{아직 살아있나?<br/>kill -0 PID}:::decision
+  StillAlive -- "Yes" --> KillForce[💥 강제 종료<br/>kill -9]:::process
+  StillAlive -- "No" --> StartNew
+  KillForce --> StartNew
+
+  %% 4) 신규 프로세스 기동
+  StartNew[🔥 새 서버 실행<br/>nohup uvicorn ... --port APP_PORT]:::process
+  StartNew --> WaitBoot[⏳ 기동 대기<br/>sleep 3]:::process
+  WaitBoot --> CheckNewPID[🔎 새 PID 확인<br/>lsof -t -i:APP_PORT]:::process
+  CheckNewPID --> IsUp{새 PID 존재?}:::decision
+
+  IsUp -- "Yes" --> Success([✅ 배포 성공]):::success
+  IsUp -- "No" --> TailLog[📄 로그 확인<br/>tail -n 20 app.log]:::process
+  TailLog --> FailExit([❌ 배포 실패<br/>exit 1]):::fail
+```
+
 
 #### 파이프라인 구성
 
