@@ -542,3 +542,9 @@
 abcd
 
 </details>
+
+
+![아키텍처 다이어그램](https://github.com/user-attachments/assets/53262246-c16d-4c6d-97eb-f14223c8b921)
+
+
+![아키텍처 다이어그램](https://github.com/user-attachments/assets/e98a9f08-f959-4f29-ad4d-cf1823cd9c90)
