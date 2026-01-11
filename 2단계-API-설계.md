@@ -100,7 +100,7 @@ REST API와 WebSocket API를 구분하여 관리합니다.
 
 | Domain | Method | Endpoint | Description |
 |------|--------|----------|-------------|
-| Diary | POST | `/api/walk-diaries` | 산책일지 작성 |
+| Diary | POST | `/api/diaries` | 산책일지 작성 |
 | Diary | GET | `/api/diaries/{walkDiaryId}` | 산책일지 조회 |
 | Diary | GET | `/api/diaries/{walkDiaryId}/expression` | 표정 분석 결과 조회 |
 | Diary | GET | `/api/diaries/{walkDiaryId}/images` | 산책 이미지 조회 |
