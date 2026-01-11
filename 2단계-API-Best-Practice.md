@@ -343,3 +343,187 @@ REST API가 아닌 **WebSocket 기반 실시간 이벤트 처리 구조**로 설
 ```
 - type: 이벤트 종류 구분
 - data: 이벤트별 실제 데이터
+
+## 10. 산책 종료 API 설계
+
+산책 종료는 하나의 명확한 상태 전환 이벤트이므로  
+**REST API 기반의 명시적 종료 요청**으로 설계하였다.
+
+### 10.1 산책 종료 API
+
+POST /api/walks/{walkId}/end
+
+#### 설계 이유
+- 산책 종료는 산책 리소스의 상태를 변경하는 행위이므로 POST 사용
+- 종료 시점에 여러 후처리 작업이 연쇄적으로 발생하지만,
+  클라이언트가 이를 직접 제어할 필요는 없다고 판단
+- 단일 API 호출로 산책 종료를 표현하고,
+  이후 작업은 서버 내부 책임으로 분리
+
+---
+
+### 10.2 산책 종료 후 자동 처리 작업
+
+산책 종료 시 다음 작업들이 **자동으로 트리거**된다.
+
+- 돌발 미션 분석 요청
+- 땅따먹기 점수 확정 및 반영
+- 업적 달성 여부 계산
+- 산책 결과 저장
+
+#### 설계 이유
+- 클라이언트가 개별 API를 순차 호출할 경우
+  실패 처리 및 상태 불일치 위험이 큼
+- 산책 종료라는 도메인 이벤트에 종속된 작업으로 판단하여
+  서버 내부 트랜잭션 흐름으로 처리
+
+> 위 작업들은 **별도의 공개 API로 제공하지 않는다.**
+
+---
+
+## 11. 돌발 미션 API 설계 근거
+
+돌발 미션은 산책 중 기록되고,  
+**산책 종료 시점에 일괄 분석되는 도메인**으로 설계하였다.
+
+---
+
+### 11.1 돌발 미션 기록 생성
+
+POST /api/walks/{walkId}/missions
+
+#### 설계 이유
+- 산책(walk)의 하위 리소스로서 mission_record를 생성
+- 산책 중 촬영된 영상 정보를 저장하는 목적
+- 분석은 즉시 수행하지 않음 (산책 종료 시 처리)
+
+---
+
+### 11.2 돌발 미션 분석 요청
+
+POST /api/walks/{walkId}/missions/analysis
+
+#### 설계 이유
+- 분석 행위는 기존 리소스에 대한 **연산 요청**
+- 분석 결과는 기존 mission_record를 업데이트하지만,
+  분석 행위 자체는 새로운 작업이므로 POST 사용
+- 내부적으로는 동기/비동기 방식 모두 확장 가능하도록 설계
+
+---
+
+### 11.3 돌발 미션 결과 조회
+
+GET /api/walks/{walkId}/missions/analysis
+
+#### 설계 이유
+- 분석 결과는 조회 전용 리소스
+- 산책 단위 결과를 한 번에 조회하도록 단순화
+- 클라이언트는 분석 상태를 직접 관리하지 않아도 됨
+
+---
+
+## 12. 비동기 분석 확장 설계
+
+AI 분석 계열 기능은 처리 시간이 길고 외부 의존성이 크기 때문에  
+**Job 기반 비동기 처리로 확장 가능하도록 설계**하였다.
+
+---
+
+### 12.1 비동기 Job API 패턴
+
+- Job 생성: `POST /api/{domain}/jobs`
+- Job 상태 조회: `GET /api/{domain}/jobs/{jobId}`
+
+#### 설계 이유
+- 동기 처리 시 HTTP 타임아웃 위험
+- 외부 AI API 장애 시 서비스 영향 최소화
+- 작업 상태 추적 및 재시도 구조 확보
+
+---
+
+### 12.2 Job 테이블을 즉시 도입하지 않은 이유
+
+- 현재 단계에서는 API 설계 과제 목적이므로
+  **논리적 Job 개념만 정의**
+- 실제 구현 단계에서 Redis / DB 기반 Job 테이블 도입 가능
+- 설계 시점에서는 API 형태와 책임 분리만 명확히 하는 것을 우선
+
+---
+
+## 13. 에러 응답 설계 원칙
+
+모든 에러 응답은 공통 Response 구조를 따른다.
+
+```json
+{
+  "message": "에러에 대한 사용자 친화적 메시지",
+  "data": null
+}
+```
+설계 이유
+- 프론트엔드에서 성공/실패 응답을 동일한 방식으로 처리 가능
+- HTTP Status Code는 기계적 판단
+- message는 사용자 또는 UI 노출 목적
+
+## 14. REST API 설계 정리
+
+본 프로젝트의 REST API 설계는 다음과 같은 핵심 원칙을 기준으로 설계되었다.
+
+### 14.1 HTTP Method 의미 준수
+- 리소스 조회는 GET
+- 리소스 생성 및 상태 전이는 POST
+- 리소스의 부분 수정은 PATCH
+- 리소스 삭제는 DELETE
+- HTTP Method의 의미를 흐리지 않도록 동작을 URL에 포함하지 않음
+
+### 14.2 명사 기반 URL 설계
+- URL에는 동사를 사용하지 않고 리소스 명사만 사용
+- 행위의 의미는 HTTP Method로 표현
+- 상위-하위 리소스 관계는 URL 계층 구조로 표현
+
+예시:
+- `/api/walks/{walkId}/missions`
+- `/api/walks/{walkId}/blocks`
+
+### 14.3 상태 변경의 서버 책임 원칙
+- 클라이언트는 요청 의도만 전달
+- 실제 상태 판단 및 변경 로직은 서버에서 수행
+- 산책 종료 후 후속 처리(돌발 미션 분석, 점수 반영, 업적 계산 등)는
+  별도 API 호출 없이 서버 내부 로직으로 처리
+
+### 14.4 비동기 처리의 명확한 분리
+- AI 분석과 같이 처리 시간이 긴 작업은 Job 개념으로 분리
+- Job 생성과 상태 조회 API를 분리 설계
+- 동기/비동기 전환이 가능하도록 확장성 고려
+
+### 14.5 REST API와 WebSocket 역할 분리
+- REST API: 상태 저장 및 조회 중심
+- WebSocket: 산책 중 실시간 이벤트 처리
+- 실시간성이 요구되지 않는 기능은 REST API로 처리
+
+이를 통해 본 프로젝트는  
+**REST 아키텍처의 일관성, 확장성, 책임 분리 원칙을 유지하면서**  
+서비스 특성에 맞는 통신 방식을 선택하였다.
+
+## 15. 참고 자료 (Reference)
+
+본 REST API 설계 및 WebSocket 분리 설계 시 다음 자료들을 참고하였다.
+
+- Roy Fielding, *Architectural Styles and the Design of Network-based Software Architectures*  
+  https://www.ics.uci.edu/~fielding/pubs/dissertation/top.htm
+
+- REST API Design Best Practices – Microsoft  
+  https://learn.microsoft.com/en-us/azure/architecture/best-practices/api-design
+
+- HTTP Status Code 정의 – MDN  
+  https://developer.mozilla.org/en-US/docs/Web/HTTP/Status
+
+- RESTful Web Services – Richardson Maturity Model  
+  https://martinfowler.com/articles/richardsonMaturityModel.html
+
+- WebSocket 개요 – MDN  
+  https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API
+
+- REST vs WebSocket 비교  
+  https://ably.com/topic/rest-vs-websocket
+
