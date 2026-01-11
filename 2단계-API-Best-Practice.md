@@ -524,6 +524,3 @@ AI 분석 계열 기능은 처리 시간이 길고 외부 의존성이 크기 �
 - WebSocket 개요 – MDN  
   https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API
 
-- REST vs WebSocket 비교  
-  https://ably.com/topic/rest-vs-websocket
-
