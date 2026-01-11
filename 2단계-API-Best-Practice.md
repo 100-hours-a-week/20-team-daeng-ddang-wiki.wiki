@@ -1,0 +1,100 @@
+# REST API 설계 근거 및 Best Practice 정리
+
+본 문서는 본 프로젝트에서 설계한 REST API에 대해  
+**왜 이런 방식으로 설계했는지**, 그리고 **REST 아키텍처 관점에서 어떤 원칙을 적용했는지**를 정리한 문서입니다.  
+3주차 REST API 설계 과제 제출을 목적으로 작성되었습니다.
+
+---
+
+## 1. HTTP Method 설계 기준
+
+본 프로젝트에서는 **리소스의 상태 변화 목적**에 따라 HTTP Method를 명확히 구분하여 사용했습니다.
+
+### 1.1 GET
+- **리소스 조회 전용**
+- 서버의 상태를 변경하지 않음
+- 동일 요청 반복 시 결과가 동일한 **Idempotent** 특성 유지
+
+**사용 예시**
+- 마이페이지 조회: `GET /api/me`
+- 랭킹 조회: `GET /api/rankings/dogs`
+
+---
+
+### 1.2 POST
+- **새로운 리소스 생성**
+- 비동기 작업(Job) 생성
+- 서버 상태 변경이 발생
+
+**사용 예시**
+- 산책 시작: `POST /api/walks`
+- 산책일지 작성: `POST /api/diaries`
+- 분석 Job 생성: `POST /api/healthcare/jobs`
+
+---
+
+### 1.3 PATCH
+- **리소스의 부분 수정**
+- 전체 리소스를 덮어쓰지 않고 변경이 필요한 필드만 수정
+
+**사용 예시**
+- 강아지 정보 수정: `PATCH /api/me/dogs`
+
+---
+
+### 1.4 DELETE
+- **리소스 삭제**
+- 논리 삭제(Soft Delete)를 전제로 설계
+
+**사용 예시**
+- 사용자 탈퇴: `DELETE /api/me/userInfo`
+- 강아지 정보 삭제: `DELETE /api/me/dogs`
+
+---
+
+## 2. URL 설계 원칙
+
+### 2.1 명사 기반 리소스 설계
+- URL에는 **동사가 아닌 리소스 명사만 사용**
+- 동작의 의미는 HTTP Method로 표현
+
+❌ `/api/startWalk`  
+✅ `/api/walks` (POST)
+
+---
+
+### 2.2 계층 구조 표현
+- 상위 리소스와 하위 리소스의 관계를 URL로 표현
+
+**예시**
+- 산책의 돌발 미션  
+  `/api/walks/{walkId}/missions`
+- 산책의 블록 정보  
+  `/api/walks/{walkId}/blocks`
+
+---
+
+### 2.3 Job / 비동기 처리 명확화
+- 비동기 처리는 `/jobs` 리소스를 통해 명확히 구분
+- 상태 조회는 `GET /jobs/{jobId}` 패턴 사용
+
+**예시**
+- 헬스케어 분석 Job 생성  
+  `POST /api/healthcare/jobs`
+- Job 상태 조회  
+  `GET /api/healthcare/jobs/{jobId}`
+
+---
+
+## 3. Request / Response 설계 기준
+
+### 3.1 Request Body
+- 생성 / 수정 요청에 필요한 **최소한의 데이터만 전달**
+- 인증 정보는 Header(JWT)로 처리
+
+```json
+{
+  "startLat": 37.3941,
+  "startLng": 127.1113
+}
+```
