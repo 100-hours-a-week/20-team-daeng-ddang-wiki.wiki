@@ -509,17 +509,11 @@ AI 분석 계열 기능은 처리 시간이 길고 외부 의존성이 크기 �
 
 본 REST API 설계 및 WebSocket 분리 설계 시 다음 자료들을 참고하였다.
 
-- Roy Fielding, *Architectural Styles and the Design of Network-based Software Architectures*  
-  https://www.ics.uci.edu/~fielding/pubs/dissertation/top.htm
-
 - REST API Design Best Practices – Microsoft  
   https://learn.microsoft.com/en-us/azure/architecture/best-practices/api-design
 
 - HTTP Status Code 정의 – MDN  
   https://developer.mozilla.org/en-US/docs/Web/HTTP/Status
-
-- RESTful Web Services – Richardson Maturity Model  
-  https://martinfowler.com/articles/richardsonMaturityModel.html
 
 - WebSocket 개요 – MDN  
   https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API
