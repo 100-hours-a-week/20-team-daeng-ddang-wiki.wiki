@@ -507,14 +507,11 @@ AI 분석 계열 기능은 처리 시간이 길고 외부 의존성이 크기 �
 
 ## 15. 참고 자료 (Reference)
 
-본 REST API 설계 및 WebSocket 분리 설계 시 다음 자료들을 참고하였다.
+- REST API 설계 모범 사례 – Microsoft Learn
+  https://learn.microsoft.com/ko-kr/azure/architecture/best-practices/api-design
 
-- REST API Design Best Practices – Microsoft  
-  https://learn.microsoft.com/en-us/azure/architecture/best-practices/api-design
+- HTTP 상태 코드 정의 – MDN Web Docs 
+  https://developer.mozilla.org/ko/docs/Web/HTTP/Status
 
-- HTTP Status Code 정의 – MDN  
-  https://developer.mozilla.org/en-US/docs/Web/HTTP/Status
-
-- WebSocket 개요 – MDN  
-  https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API
-
+- WebSocket 개요 – MDN Web Docs
+  https://developer.mozilla.org/ko/docs/Web/API/WebSockets_API
