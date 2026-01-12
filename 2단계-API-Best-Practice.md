@@ -159,9 +159,7 @@ ErrorCode를 도입함으로써 도메인 단위의 오류를 명확히 구분�
 ### 3.5 설계 요약
 
 - 성공 응답은 `message` + `data` 중심
-- 오류 응답은 `message` + `errorCode` + 고정값 `data: null`
-- HTTP Status Code는 전송/프로토콜 레벨,
-- ErrorCode는 비즈니스/도메인 레벨 의미를 담당
+- 오류 응답은 `message` + `errorCode` + 'data'
 
 ## 4. HTTP Status Code 설계 기준
 
@@ -230,8 +228,6 @@ HTTP 상태 코드를 **의미에 맞게 명확히 구분하여 사용**하는 �
 
 | HTTP Status | ErrorCode | Message |
 | --- | --- | --- |
-| 400 | INVALID_REQUEST_FORMAT | 유효하지 않은 요청 형식입니다. |
-| 400 | REQUEST_FORMAT_INVALID | 요청 형식이 올바르지 않습니다. |
 | 400 | INVALID_FORMAT | 유효하지 않은 형식입니다. |
 | 400 | INVALID_PERIOD_FORMAT | 유효하지 않은 기간 형식입니다. |
 | 400 | INVALID_DATE_REQUEST | 유효하지 않은 날짜 요청입니다. |
@@ -266,17 +262,11 @@ HTTP 상태 코드를 **의미에 맞게 명확히 구분하여 사용**하는 �
 
 ### 5.7 파일 / 미디어 업로드 오류
 
-| HTTP Status | ErrorCode | Message |
-| --- | --- | --- |
-| 415 | FILE_TYPE_UNSUPPORTED | 지원하지 않는 파일 타입입니다. |
-| 415 | UNSUPPORTED_CONTENT_TYPE | 유효하지 않은 Content-Type입니다. |
-| 403 | UPLOAD_CONTEXT_FORBIDDEN | 해당 업로드 컨텍스트에 대한 권한이 없습니다. |
-| 400 | INVALID_VIDEO_URL | 영상 URL이 올바르지 않습니다. |
-| 415 | VIDEO_FORMAT_UNSUPPORTED | 지원하지 않는 영상 형식입니다. |
-| 400 | VIDEO_LENGTH_EXCEEDED | 영상 길이가 제한을 초과했습니다. |
-| 400 | INVALID_IMAGE_URL | 이미지 URL이 올바르지 않습니다. |
-| 415 | IMAGE_FORMAT_UNSUPPORTED | 지원되지 않는 이미지 형식입니다. |
-
+| HTTP Status | ErrorCode                | Message                   |
+| --- |--------------------------|---------------------------|
+| 415 | FILE_TYPE_UNSUPPORTED    | 지원하지 않는 파일 타입입니다.         |
+| 400 | INVALID_FILE_URL         | 파일 URL이 올바르지 않습니다.        |
+| 400 | VIDEO_LENGTH_EXCEEDED    | 영상 길이가 제한을 초과했습니다.        |
 ---
 
 ### 5.8 AI / 분석 도메인 오류
@@ -284,7 +274,6 @@ HTTP 상태 코드를 **의미에 맞게 명확히 구분하여 사용**하는 �
 | HTTP Status | ErrorCode | Message |
 | --- | --- | --- |
 | 422 | DOG_FACE_NOT_RECOGNIZED | 영상에서 강아지 얼굴을 인식할 수 없습니다. |
-| 502 | EMOTION_SERVER_COMMUNICATION_FAILED | 표정 분석 서버와의 통신에 실패했습니다. |
 | 502 | AI_SERVER_CONNECTION_FAILED | AI 서버와 연결에 실패했습니다. |
 | 422 | CHAT_ANALYSIS_NOT_SUPPORTED | 해당 채팅 이미지 및 텍스트를 분석할 수 없습니다. |
 | 409 | EMOTION_ANALYSIS_ALREADY_RUNNING | 이미 분석이 진행 중이거나 완료된 산책입니다. |
@@ -491,10 +480,6 @@ WebSocket 메시지는 **이벤트 타입 기반 구조**로 통일하였다.
 
 **데이터 성격과 사용자 경험(UI)에 따라 페이지네이션 전략을 분리**하여 설계하였다.
 
-페이지네이션은 단순한 조회 방식이 아니라,
-
-**성능, UX, 데이터 접근 패턴에 직접적인 영향을 주는 설계 요소**라고 판단하였다.
-
 ---
 
 ### 10.1 Offset Pagination 적용 영역
@@ -580,12 +565,6 @@ WebSocket 메시지는 **이벤트 타입 기반 구조**로 통일하였다.
     - 순차 탐색이 중심이 되는 UI에 적합
     - 데이터 규모가 커질 가능성이 높은 도메인에 적합
     - 무한 스크롤 UX와 자연스럽게 결합 가능
-
-### 10.7 설계 요약
-
-- 페이지네이션 방식은 **기술적 일관성보다 사용자 경험과 데이터 특성**을 우선하여 선택
-- 랭킹 도메인은 **Cursor Pagination 단일 전략** 적용
-- 기록/캘린더 도메인은 **Offset Pagination 유지**
 
 ## 11. API 버저닝 설계
 
