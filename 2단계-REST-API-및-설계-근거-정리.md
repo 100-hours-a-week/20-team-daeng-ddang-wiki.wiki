@@ -42,7 +42,7 @@
     - 동일 요청을 여러 번 수행해도 최종 상태는 동일
 
 > 이번 프로젝트에서는 "전체 리소스를 덮어쓰는 수정"하는 경우가 없어 설계에서 사용되지는 않았습니다.
->
+> 
 
 ---
 
@@ -109,12 +109,14 @@
   "startLat": 37.3941,
   "startLng": 127.1113
 }
+
 ```
 
 ### 3.2 공통 성공 응답 구조
 
-- 모든 API는 `message` + `data` 2중 구조를 유지
+- 모든 API는 `message` + `data` + `errorCode`구조
 - 응답 데이터가 없을 경우 `data`는 `null`
+- 응답이 성공할 경우 `errorCode`는 `null`
 - 클라이언트는 message로 사용자 안내, data로 화면 갱신에 활용
 
 ```json
@@ -127,14 +129,15 @@
       "userId": 1
     }
   }
+  "errorCode" : null
 }
+
 ```
 
 ### 3.3 공통 오류 응답 구조
 
 - HTTP Status Code는 프로토콜 레벨 의미 전달
 - `errorCode`는 비즈니스/도메인 레벨 의미 전달
-- 오류 응답의 `data`는 항상 `null`로 고정
 
 ```json
 {
@@ -142,18 +145,21 @@
   "data": null,
   "errorCode": "AUTHORIZATION_CODE_INVALID_FORMAT"
 }
+
 ```
 
 ### 3.4 ErrorCode 도입 배경
 
-HTTP Status Code만으로는 비즈니스 오류의 세부 맥락을 표현하기 어렵다.  
+HTTP Status Code만으로는 비즈니스 오류의 세부 맥락을 표현하기 어렵다.
+
 예를 들어 동일한 401 Unauthorized 상태라도
 
 - 로그인 필요
 - 리프레시 토큰 만료
 - 토큰 불일치
 
-처럼 후속 처리 방식이 전혀 다를 수 있다.  
+처럼 후속 처리 방식이 전혀 다를 수 있다.
+
 ErrorCode를 도입함으로써 도메인 단위의 오류를 명확히 구분하고, 프론트엔드 분기, 서버 로그 추적, 운영 대응을 단순화한다.
 
 ### 3.5 설계 요약
@@ -264,11 +270,12 @@ HTTP 상태 코드를 **의미에 맞게 명확히 구분하여 사용**하는 �
 
 ### 5.7 파일 / 미디어 업로드 오류
 
-| HTTP Status | ErrorCode                | Message                   |
-| --- |--------------------------|---------------------------|
-| 415 | FILE_TYPE_UNSUPPORTED    | 지원하지 않는 파일 타입입니다.         |
-| 400 | INVALID_FILE_URL         | 파일 URL이 올바르지 않습니다.        |
-| 400 | VIDEO_LENGTH_EXCEEDED    | 영상 길이가 제한을 초과했습니다.        |
+| HTTP Status | ErrorCode | Message |
+| --- | --- | --- |
+| 415 | FILE_TYPE_UNSUPPORTED | 지원하지 않는 파일 타입입니다. |
+| 400 | INVALID_FILE_URL | 파일 URL이 올바르지 않습니다. |
+| 400 | VIDEO_LENGTH_EXCEEDED | 영상 길이가 제한을 초과했습니다. |
+
 ---
 
 ### 5.8 AI / 분석 도메인 오류
@@ -293,7 +300,7 @@ HTTP 상태 코드를 **의미에 맞게 명확히 구분하여 사용**하는 �
 
 ## 6. 비동기 처리(Job) 설계
 
-본 프로젝트에서는 **AI 분석 계열 기능**을 중심으로 비동기 처리 구조(Job 기반)를 도입 예정
+본 프로젝트에서는 **AI 분석 계열 기능**을 중심으로 비동기 처리 구조(Job 기반)를 도입 예정(Polling 기반 - 향후 고도화)
 
 ### 비동기 처리 대상
 
@@ -324,6 +331,7 @@ Client → Job 생성 요청
 Client ← jobId 반환
 Client → Job 상태 조회
 Client → 결과 조회 API
+
 ```
 
 ### 6.2 Job 상태 정의
@@ -388,6 +396,7 @@ WebSocket 메시지는 **이벤트 타입 기반 구조**로 통일하였다.
     "occupiedAt": "2026-01-10T15:03:11+09:00"
   }
 }
+
 ```
 
 ### 8.1 설계 이유
@@ -580,8 +589,7 @@ WebSocket 메시지는 **이벤트 타입 기반 구조**로 통일하였다.
 
 ## 11. API 버저닝 설계
 
-본 프로젝트는 **API 변경으로 인한 기존 클라이언트 영향 최소화**와  
-**장기적인 유지보수 및 확장성 확보**를 위해 명시적인 API 버저닝 전략을 적용한다.
+본 프로젝트는 **API 변경으로 인한 기존 클라이언트 영향 최소화**와 **장기적인 유지보수 및 확장성 확보**를 위해 명시적인 API 버저닝 전략을 적용한다.
 
 ---
 
@@ -593,8 +601,7 @@ WebSocket 메시지는 **이벤트 타입 기반 구조**로 통일하였다.
 - 비즈니스 규칙 수정
 - 신규 기능 추가로 인한 API 의미 변화
 
-이러한 변경이 기존 클라이언트에 영향을 주지 않도록  
-**API 버전을 분리하여 관리**하는 것이 필요하다고 판단하였다.
+이러한 변경이 기존 클라이언트에 영향을 주지 않도록 **API 버전을 분리하여 관리**하는 것이 필요하다고 판단하였다.
 
 ---
 
@@ -603,12 +610,15 @@ WebSocket 메시지는 **이벤트 타입 기반 구조**로 통일하였다.
 본 프로젝트는 **URL Path 기반 버저닝**을 사용한다.
 
 예시
+
 - `/api/v1/walks`
 - `/api/v2/walks`
 - `/api/v3/rankings`
 
-URL 기반 버저닝은  
-API 구조를 직관적으로 표현할 수 있고,  
+URL 기반 버저닝은
+
+API 구조를 직관적으로 표현할 수 있고,
+
 문서화·디버깅·운영 측면에서 관리가 용이하다는 장점이 있다.
 
 ---
@@ -627,13 +637,11 @@ API 구조를 직관적으로 표현할 수 있고,
 - 버전 증가는 최소화하여 관리 비용 절감
 - 클라이언트 안정성을 최우선으로 고려한 설계
 
-
-
 ## 12. 참고 자료 (Reference)
 
 - REST API 설계 모범 사례 – Microsoft Learn
-  https://learn.microsoft.com/ko-kr/azure/architecture/best-practices/api-design
+https://learn.microsoft.com/ko-kr/azure/architecture/best-practices/api-design
 - HTTP 상태 코드 정의 – MDN Web Docs
-  https://developer.mozilla.org/ko/docs/Web/HTTP/Status
+https://developer.mozilla.org/ko/docs/Web/HTTP/Status
 - WebSocket 개요 – MDN Web Docs
-  https://developer.mozilla.org/ko/docs/Web/API/WebSockets_API
+https://developer.mozilla.org/ko/docs/Web/API/WebSockets_API
