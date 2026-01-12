@@ -120,7 +120,6 @@
   "message": "요청 처리 결과에 대한 설명 메시지",
   "data": { }
 }
-
 ```
 
 - message: 요청 처리 결과에 대한 설명 메시지
@@ -150,35 +149,196 @@ HTTP 상태 코드를 **의미에 맞게 명확히 구분하여 사용**하는 �
 
 ---
 
-## 5. 공통 Response 구조 설계
+## 5. Response 설계
 
-모든 REST API는 **일관된 응답 구조**를 사용합니다.
+본 프로젝트의 API 응답은 성공 응답과 에러 응답을 구분해 두가지 방식으로 표현한다.
+
+---
+
+### 5.1 공통 성공 응답 설계
+
+성공 응답은 기존 구조를 유지한다.
+
+- 요청 처리 결과에 대한 설명 메시지를 message 필드로 전달
+- 실제 응답 데이터는 data 필드에 포함
+- 응답 데이터가 없는 경우 data는 null로 처리
+
+성공 응답은 사용자에게 결과를 안내하거나 프론트엔드 화면 갱신을 위한 데이터 전달 용도로 사용된다.
 
 ```json
 {
-  "message": "요청 처리 결과에 대한 설명 메시지",
+  "message": "로그인에 성공했습니다.",
   "data": {
-		  "dogId" : 12,
-		  "name" : "이름"
+    "accessToken": "jwt access token",
+    "isNewUser": true,
+    "user": {
+      "userId": 1
+    }
   }
 }
 ```
 
-설계 이유
+---
 
-- 프론트엔드에서 일관된 응답 파싱 가능
-- 에러 응답도 동일한 구조 유지
+### 5.2 공통 에러 응답 설계
 
-데이터가 없는 경우
+에러 응답은 HTTP Status Code와 함께 ErrorCode와 사용자 메시지를 포함하여 전달한다.
+
+에러 응답의 목적은 다음과 같다.
+
+- 사용자에게 명확한 실패 사유 전달
+- 프론트엔드에서 에러 유형별 분기 처리 지원
+- 서버 로그 및 디버깅 시 오류 원인 추적 용이
+
+에러 응답에서는 data 필드는 항상 null로 유지하여 성공 응답과의 구조적 일관성을 유지한다.
 
 ```json
 {
-  "message": "요청에 실패했습니다.",
-  "data": null
+  "message": "인증 코드 형식이 올바르지 않거나 존재하지 않습니다.",
+  "data": null,
+  "errorCode": "AUTHORIZATION_CODE_INVALID_FORMAT"
 }
 ```
 
-## 6. 비동기 처리(Job) 설계
+---
+
+### 5.3 ErrorCode를 도입한 이유
+
+HTTP Status Code만으로는 비즈니스 오류의 세부 맥락을 표현하기 어렵다.
+
+예를 들어 동일한 401 Unauthorized 상태라도
+
+- 로그인 필요
+- 리프레시 토큰 만료
+- 토큰 불일치
+
+와 같이 처리 방식이 서로 다를 수 있다.
+
+이를 해결하기 위해 ErrorCode를 도입하여 도메인 단위의 오류를 명확히 구분한다.
+
+---
+
+### 5.4 Response 설계 요약
+
+- 성공 응답은 message와 data 중심으로 설계
+- 에러 응답은 message, data, errorCode로 구성
+- HTTP Status Code는 전송 및 프로토콜 레벨의 의미를 담당
+- ErrorCode는 비즈니스 및 도메인 레벨의 의미를 담당
+
+## 6. 에러코드 설계
+
+## Error Code 정의 표
+
+### 6.1 공통 / 시스템 오류
+
+| HTTP Status | ErrorCode | Message |
+| --- | --- | --- |
+| 500 | INTERNAL_SERVER_ERROR | 내부 서버 오류 |
+| 503 | SERVICE_UNDER_MAINTENANCE | 서버 점검중입니다. |
+| 404 | PAGE_NOT_FOUND | 존재하지 않는 페이지입니다. |
+| 404 | RESOURCE_NOT_FOUND | 존재하지 않는 리소스입니다. |
+| 405 | METHOD_NOT_ALLOWED | 올바른 메서드 접근이 아닙니다. |
+
+---
+
+### 6.2 인증 / 인가 관련 오류
+
+| HTTP Status | ErrorCode | Message |
+| --- | --- | --- |
+| 401 | UNAUTHORIZED | 권한이 없는 사용자입니다. 로그인 후 이용해주세요. |
+| 403 | ACCESS_DENIED | 접근 권한이 없습니다. |
+
+---
+
+### 6.3 OAuth / 토큰 관련 오류
+
+| HTTP Status | ErrorCode | Message |
+| --- | --- | --- |
+| 400 | AUTHORIZATION_CODE_INVALID_FORMAT | 인증 코드 형식이 올바르지 않거나 존재하지 않습니다. |
+| 401 | AUTHORIZATION_CODE_EXPIRED | 인증 코드가 만료됐습니다. 다시 로그인 해주세요. |
+| 401 | INVALID_AUTHORIZATION_CODE | 유효하지 않은 인증 코드입니다. |
+| 502 | LOGIN_SERVER_COMMUNICATION_FAILED | 로그인 서버와 통신에 실패했습니다. |
+| 401 | INVALID_REFRESH_TOKEN | 유효하지 않은 리프레시 토큰입니다. |
+| 401 | REFRESH_TOKEN_EXPIRED | 만료된 리프레시 토큰입니다. |
+| 401 | REFRESH_TOKEN_MISMATCH | 리프레시 토큰이 일치하지 않습니다. |
+
+---
+
+### 6.4 요청 형식 / 검증 오류 (Validation)
+
+| HTTP Status | ErrorCode | Message |
+| --- | --- | --- |
+| 400 | INVALID_REQUEST_FORMAT | 유효하지 않은 요청 형식입니다. |
+| 400 | REQUEST_FORMAT_INVALID | 요청 형식이 올바르지 않습니다. |
+| 400 | INVALID_FORMAT | 유효하지 않은 형식입니다. |
+| 400 | INVALID_PERIOD_FORMAT | 유효하지 않은 기간 형식입니다. |
+| 400 | INVALID_DATE_REQUEST | 유효하지 않은 날짜 요청입니다. |
+| 400 | SEARCH_KEYWORD_TOO_SHORT | 검색어는 1자 이상 입력해주세요. |
+| 400 | INVALID_REGION_FILTER | 유효하지 않은 지역 조회 조건입니다. |
+
+---
+
+### 6.5 사용자 / 강아지 도메인 검증 오류
+
+| HTTP Status | ErrorCode | Message |
+| --- | --- | --- |
+| 400 | NAME_REQUIRED | 이름을 입력해주세요. |
+| 400 | NAME_RULE_VIOLATION | 이름은 2자 이상 15자 이하이며 한글 또는 영어만 가능합니다. |
+| 400 | DOG_BREED_REQUIRED | 강아지 종을 선택해주세요. |
+| 400 | DOG_BREED_NOT_FOUND | 존재하지 않는 강아지 종입니다. |
+| 400 | DOG_BIRTHDATE_REQUIRED | 강아지 생년월일을 입력해주세요. |
+| 400 | DOG_WEIGHT_REQUIRED | 강아지 몸무게를 입력해주세요. |
+| 400 | DOG_WEIGHT_DECIMAL_LIMIT | 강아지 몸무게는 소수점 첫째자리까지만 입력 가능합니다. |
+
+---
+
+### 6.6 지역 / 리소스 조회 오류
+
+| HTTP Status | ErrorCode | Message |
+| --- | --- | --- |
+| 404 | REGION_NOT_FOUND | 존재하지 않는 지역입니다. |
+| 404 | WALK_RECORD_NOT_FOUND | 존재하지 않는 산책 기록입니다. |
+| 404 | ANALYSIS_TASK_NOT_FOUND | 존재하지 않는 분석 작업입니다. |
+
+---
+
+### 6.7 파일 / 미디어 업로드 오류
+
+| HTTP Status | ErrorCode | Message |
+| --- | --- | --- |
+| 415 | FILE_TYPE_UNSUPPORTED | 지원하지 않는 파일 타입입니다. |
+| 415 | UNSUPPORTED_CONTENT_TYPE | 유효하지 않은 Content-Type입니다. |
+| 403 | UPLOAD_CONTEXT_FORBIDDEN | 해당 업로드 컨텍스트에 대한 권한이 없습니다. |
+| 400 | INVALID_VIDEO_URL | 영상 URL이 올바르지 않습니다. |
+| 415 | VIDEO_FORMAT_UNSUPPORTED | 지원하지 않는 영상 형식입니다. |
+| 400 | VIDEO_LENGTH_EXCEEDED | 영상 길이가 제한을 초과했습니다. |
+| 400 | INVALID_IMAGE_URL | 이미지 URL이 올바르지 않습니다. |
+| 415 | IMAGE_FORMAT_UNSUPPORTED | 지원되지 않는 이미지 형식입니다. |
+
+---
+
+### 6.8 AI / 분석 도메인 오류
+
+| HTTP Status | ErrorCode | Message |
+| --- | --- | --- |
+| 422 | DOG_FACE_NOT_RECOGNIZED | 영상에서 강아지 얼굴을 인식할 수 없습니다. |
+| 502 | EMOTION_SERVER_COMMUNICATION_FAILED | 표정 분석 서버와의 통신에 실패했습니다. |
+| 502 | AI_SERVER_CONNECTION_FAILED | AI 서버와 연결에 실패했습니다. |
+| 422 | CHAT_ANALYSIS_NOT_SUPPORTED | 해당 채팅 이미지 및 텍스트를 분석할 수 없습니다. |
+| 409 | EMOTION_ANALYSIS_ALREADY_RUNNING | 이미 분석이 진행 중이거나 완료된 산책입니다. |
+| 409 | MISSION_ALREADY_ANALYZED | 이미 돌발 미션 분석이 완료된 영상입니다. |
+
+---
+
+### 6.9 산책 / 세션 상태 오류
+
+| HTTP Status | ErrorCode | Message |
+| --- | --- | --- |
+| 400 | INVALID_WALK_METRICS | 산책 거리 또는 시간이 올바르지 않습니다. |
+| 409 | WALK_ALREADY_ENDED | 이미 종료된 산책입니다. |
+| 409 | SESSION_EXPIRED | 종료된 세션입니다. |
+
+## 7. 비동기 처리(Job) 설계
 
 본 프로젝트에서는 **AI 분석 계열 기능**을 중심으로 비동기 처리 구조(Job 기반)를 도입 예정
 
@@ -198,7 +358,7 @@ HTTP 상태 코드를 **의미에 맞게 명확히 구분하여 사용**하는 �
 
 ---
 
-### 6.1 비동기 처리 공통 흐름
+### 7.1 비동기 처리 공통 흐름
 
 1. 클라이언트가 분석 요청 API 호출
 2. 서버는 Job 리소스 생성
@@ -213,7 +373,7 @@ Client → Job 상태 조회
 Client → 결과 조회 API
 ```
 
-### 6.2 Job 상태 정의
+### 7.2 Job 상태 정의
 
 | 상태 | 설명 |
 | --- | --- |
@@ -222,11 +382,11 @@ Client → 결과 조회 API
 | SUCCEEDED | 분석 완료 |
 | FAILED | 분석 실패 |
 
-## 7. REST API와 WebSocket 역할 분리
+## 8. REST API와 WebSocket 역할 분리
 
 본 프로젝트는 **REST API와 WebSocket의 역할을 분리**하여 설계
 
-### 7.1 REST API의 역할
+### 8.1 REST API의 역할
 
 REST API는 **상태를 저장하고 조회하는 용도**로 사용
 
@@ -240,7 +400,7 @@ REST API는 **항상 현재 상태를 표현하는 리소스 조회**에 집중
 
 ---
 
-### 7.2 WebSocket의 역할
+### 8.2 WebSocket의 역할
 
 WebSocket은 산책 중 **실시간** 상호작용이 필요한 기능에만 사용
 
@@ -251,7 +411,7 @@ WebSocket은 산책 중 **실시간** 상호작용이 필요한 기능에만 사
 
 ---
 
-### 7.3 REST + WebSocket 분리 설계
+### 8.3 REST + WebSocket 분리 설계
 
 | 구분 | REST API | WebSocket |
 | --- | --- | --- |
@@ -262,7 +422,7 @@ WebSocket은 산책 중 **실시간** 상호작용이 필요한 기능에만 사
 
 ---
 
-## 8. WebSocket 메시지 설계 원칙
+## 9. WebSocket 메시지 설계 원칙
 
 WebSocket 메시지는 **이벤트 타입 기반 구조**로 통일하였다.
 
@@ -277,13 +437,13 @@ WebSocket 메시지는 **이벤트 타입 기반 구조**로 통일하였다.
 }
 ```
 
-### 8.1 설계 이유
+### 9.1 설계 이유
 
 - 프론트엔드에서 type 기준으로 명확한 분기 처리 가능
 - 이벤트 추가 시 기존 구조 변경 최소화
 - REST API 응답 포맷과 충돌 방지
 
-### 8.2 주요 WebSocket 이벤트 타입 정의
+### 9.2 주요 WebSocket 이벤트 타입 정의
 
 본 프로젝트의 WebSocket 통신은 **이벤트 타입 기반 메시지 구조**를 사용한다.
 
@@ -317,13 +477,13 @@ WebSocket 메시지는 **이벤트 타입 기반 구조**로 통일하였다.
 
 ```
 
-## 9. 땅따먹기(WebSocket) 설계
+## 10. 땅따먹기(WebSocket) 설계
 
 땅따먹기 기능은 산책 중 사용자 간 상호작용이 즉각적으로 발생하는 도메인이므로, **WebSocket 기반 실시간 이벤트 처리 구조**로 설계
 
 ---
 
-### 9.2 기본 설계 개념
+### 10.2 기본 설계 개념
 
 - WebSocket 연결은 **산책 단위(walkId)** 로 관리
 - 클라이언트는 위치만 전송
@@ -332,7 +492,7 @@ WebSocket 메시지는 **이벤트 타입 기반 구조**로 통일하였다.
 
 ---
 
-### 9.3 WebSocket 연결 흐름
+### 10.3 WebSocket 연결 흐름
 
 1. 사용자가 산책 시작
 2. 클라이언트가 `/ws/walks?walkId={walkId}` 로 WebSocket 연결
@@ -342,7 +502,7 @@ WebSocket 메시지는 **이벤트 타입 기반 구조**로 통일하였다.
 
 ---
 
-### 9.4 WebSocket 메시지 공통 구조
+### 10.4 WebSocket 메시지 공통 구조
 
 ```json
 {
@@ -356,7 +516,7 @@ WebSocket 메시지는 **이벤트 타입 기반 구조**로 통일하였다.
 
 ---
 
-## 10. 페이지네이션 설계
+## 11. 페이지네이션 설계
 
 본 프로젝트에서는 모든 목록 API에 동일한 페이지네이션 방식을 적용하지 않고,
 
@@ -368,7 +528,7 @@ WebSocket 메시지는 **이벤트 타입 기반 구조**로 통일하였다.
 
 ---
 
-### 10.1 Offset Pagination 적용 영역
+### 11.1 Offset Pagination 적용 영역
 
 다음과 같은 도메인에는 **Offset Pagination**을 적용한다.
 
@@ -384,7 +544,7 @@ WebSocket 메시지는 **이벤트 타입 기반 구조**로 통일하였다.
 
 ---
 
-### 10.2 Cursor Pagination 적용 영역 (랭킹 스크롤 전용)
+### 11.2 Cursor Pagination 적용 영역 (랭킹 스크롤 전용)
 
 랭킹 도메인은 다음과 같은 특성을 가진다.
 
@@ -402,7 +562,7 @@ WebSocket 메시지는 **이벤트 타입 기반 구조**로 통일하였다.
 
 ---
 
-### 10.3 Cursor Pagination 설계 개념
+### 11.3 Cursor Pagination 설계 개념
 
 - 클라이언트는 마지막으로 조회한 데이터의 기준값(cursor)을 서버에 전달
 - 서버는 해당 cursor 이후의 데이터만 조회하여 반환
@@ -411,7 +571,7 @@ WebSocket 메시지는 **이벤트 타입 기반 구조**로 통일하였다.
 
 ---
 
-### 10.4 Cursor Pagination 선택 이유
+### 11.4 Cursor Pagination 선택 이유
 
 - Offset Pagination 대비 **대용량 데이터 조회 성능이 안정적**
 - 페이지 이동이 아닌 **연속 스크롤 UX에 적합**
@@ -420,7 +580,7 @@ WebSocket 메시지는 **이벤트 타입 기반 구조**로 통일하였다.
 
 ---
 
-### 10.5 Cursor Pagination의 제약 사항
+### 11.5 Cursor Pagination의 제약 사항
 
 - 특정 페이지로의 직접 이동이 어려움
 - 정렬 기준 변경 시 cursor 재설계 필요
@@ -428,7 +588,7 @@ WebSocket 메시지는 **이벤트 타입 기반 구조**로 통일하였다.
 
 ---
 
-### 10.6 Pagination 비교
+### 11.6 Pagination 비교
 
 | 항목 | Offset Pagination | Cursor Pagination |
 | --- | --- | --- |
@@ -452,7 +612,7 @@ WebSocket 메시지는 **이벤트 타입 기반 구조**로 통일하였다.
     - 데이터 규모가 커질 가능성이 높은 도메인에 적합
     - 무한 스크롤 UX와 자연스럽게 결합 가능
 
-### 10.7 설계 요약
+### 11.7 설계 요약
 
 - 페이지네이션 방식은 **기술적 일관성보다 사용자 경험과 데이터 특성**을 우선하여 선택
 - 랭킹 도메인은 **Cursor Pagination 단일 전략** 적용
