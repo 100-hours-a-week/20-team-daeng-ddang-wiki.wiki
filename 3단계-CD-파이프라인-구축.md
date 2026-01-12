@@ -459,11 +459,11 @@ flowchart TD
 3. 아티팩트 전송(?)
 4. backup이 current의 실제 파일 가리키도록 갱신
 5. current이 새 파일 가리키도록 수정
-6. nginx reload
+6. caddy reload
 7. 10번, sleep 5초 동안 헬스 체크
     1. 실패하면
         1. current가 다시 backup을 가리키도록 갱신
-        2. nginx config (포트) 수정 및 reload
+        2. caddy config (포트) 수정 및 reload
     2. 성공하면 끝
 ```
 
@@ -722,12 +722,12 @@ flowchart TD
     1. 3001 → 3000, 3000 → 3001 처럼 변경해줌
 4. 애플리케이션 실행
     1. 표준 에러 발생 시 그대로 워크 플로 종료
-5. nginx config (포트) 수정
+5. caddy config (포트) 수정
     1. 포트 수정…
-6. nginx reload
+6. caddy reload
 7. 10번, sleep 5초 동안 헬스 체크
     1. 실패하면
-        1. nginx config (포트) 수정 및 reload
+        1. caddy config (포트) 수정 및 reload
         2. 새 애플리케이션 삭제
     2. 성공하면
         1. 직전 애플리케이션 종료
@@ -735,7 +735,7 @@ flowchart TD
 
 - 롤백 시나리오
     - 배포 과정에서 에러발생 → 새 버전 애플리케이션 삭제
-    - 배포 완료됐는데(헬스체크? 통과) nginx로 연결했더니 에러 발생 → nginx가 직전 애플리케이션 다시 가리키도록 포트 수정 및 reload
+    - 배포 완료됐는데(헬스체크? 통과) caddy로 연결했더니 에러 발생 → caddy가 직전 애플리케이션 다시 가리키도록 포트 수정 및 reload
     - 서비스 과정에서 에러 발생 → 모니터링 통해서 확인하고 → 디스코드에서 확인 → 수동 대응
         - 즉각적인 대응을 해도 어느정도의 다운타임은 발생
 
