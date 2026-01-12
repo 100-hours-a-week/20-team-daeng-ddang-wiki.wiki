@@ -57,7 +57,6 @@
 **사용 예시**
 
 - 강아지 정보 일부 수정: `PATCH /api/me/dogs`
-- 산책 상태 변경: `PATCH /api/walks/{walkId}`
 
 ---
 
