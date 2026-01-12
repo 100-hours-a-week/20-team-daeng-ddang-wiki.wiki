@@ -379,47 +379,78 @@ CD 도구를 선택하는 우선순위는 다음과 같음
 
 ```mermaid
 flowchart TD
-    %% 스타일
-    classDef start fill:#333,stroke:#fff,stroke-width:2px,color:#fff;
-    classDef process fill:#e1f5fe,stroke:#01579b,stroke-width:2px;
-    classDef decision fill:#fff9c4,stroke:#fbc02d,stroke-width:2px;
-    classDef success fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
-    classDef fail fill:#ffebee,stroke:#c62828,stroke-width:2px;
+    %% 스타일 정의
+    classDef default fill:#f9f9f9,stroke:#333,stroke-width:1px;
+    classDef success fill:#d1e7dd,stroke:#0f5132,color:#0f5132,stroke-width:2px;
+    classDef fail fill:#f8d7da,stroke:#842029,color:#842029,stroke-width:2px;
+    classDef aws fill:#FF9900,stroke:#232F3E,color:white,font-weight:bold;
+    classDef runner fill:#24292f,stroke:#24292f,color:white;
 
-    Start([🚀 FE CD 시작<br/>GITHUB_SHA]):::start
+    Start([🚀 Push to main / Dispatch]) --> BuildJob
 
-    Start --> MkReleases[📁 releases 폴더 준비<br/>mkdir -p RELEASES_DIR]:::process
-    MkReleases --> CheckTemp{TEMP_DIR 존재?<br/>/tmp/fe-deploy-SHA}:::decision
+    %% 1. CI 빌드 단계
+    subgraph GitHub_Runner [GitHub Actions Runner]
+        direction TB
+        BuildJob[📦 Build Job<br/>pnpm install & build]:::runner
+        UploadArt[Artifact 업로드<br/>dist 폴더]:::runner
+        
+        DeployStart[Deploy Job 시작]:::runner
+        AWSAuth[🔑 AWS 인증<br/>OIDC & Role Assume]:::aws
+        DownloadArt[Artifact 다운로드]:::runner
+        SCP[📡 SCP 파일 전송<br/>Runner -> EC2 /tmp]:::runner
 
-    CheckTemp -- "No" --> NoTemp([❌ 실패: 전송된 파일 없음<br/>exit 1]):::fail
-    CheckTemp -- "Yes" --> MoveRelease[📦 파일 이동<br/>mv TEMP_DIR → releases/SHA]:::process
+        BuildJob --> UploadArt
+        UploadArt --> DeployStart
+        DeployStart --> AWSAuth --> DownloadArt --> SCP
+    end
 
-    MoveRelease --> CheckCurrent{CURRENT_LINK가 심볼릭 링크인가?}:::decision
-    CheckCurrent -- "Yes" --> ReadCurrent[🔎 current 타겟 조회<br/>readlink CURRENT_LINK]:::process
-    ReadCurrent --> UpdateBackup[🧷 backup 링크 갱신<br/>ln -sfn TARGET → BACKUP_LINK]:::process
+    SCP --> ScriptStart
 
-    CheckCurrent -- "No" --> SwapCurrent
-    UpdateBackup --> SwapCurrent[✨ current 링크 스왑<br/>ln -sfn releases/SHA → CURRENT_LINK]:::process
+    %% 2. CD 배포 단계 (EC2 내부)
+    subgraph EC2_Server [AWS EC2 Server]
+        direction TB
+        ScriptStart(📜 배포 스크립트 실행):::aws
+        
+        subgraph File_Ops [파일 처리]
+            MoveFiles[📂 파일 이동<br/>/tmp -> /releases/SHA]
+            BackupLink[🔗 Backup 링크 갱신<br/>Current -> Backup]
+            CurrentLink[✨ Current 링크 교체<br/>New Version -> Current]
+        end
 
-    SwapCurrent --> ReloadCaddy[🔄 Caddy reload<br/>sudo caddy reload]:::process
-    ReloadCaddy --> HCInit[🏥 헬스체크 준비<br/>IS_HEALTHY=0]:::process
-    HCInit --> HCLoop{헬스체크 결과가 200인가?<br/>최대 10회, 5초 간격}:::decision
+        ScriptStart --> MoveFiles --> BackupLink --> CurrentLink
 
-    HCLoop -- "200 OK" --> Success[🎉 배포 성공]:::success
-    HCLoop -- "Not 200" --> Wait[⏳ 5초 대기<br/>sleep 5]:::process
-    Wait --> HCLoop
+        %% 검증 단계 1: Caddy 설정
+        ValidateCaddy{🔍 Caddy 설정 검증?}
+        CurrentLink --> ValidateCaddy
 
-    HCLoop -- "10회 모두 실패" --> RollbackStart[🚨 배포 실패 감지]:::fail
-    RollbackStart --> HasBackup{BACKUP_LINK가 심볼릭 링크인가?}:::decision
-    HasBackup -- "No" --> NoBackup([❌ 롤백 불가: backup 없음<br/>exit 1]):::fail
+        %% 검증 1 실패 (롤백)
+        RevertLink1[🔙 링크 즉시 원복<br/>Backup -> Current]:::fail
+        ExitFail1([❌ 배포 실패<br/>Caddy Config Error]):::fail
+        ValidateCaddy -- Fail --> RevertLink1 --> ExitFail1
 
-    HasBackup -- "Yes" --> ReadBackup[🔎 backup 타겟 조회<br/>readlink BACKUP_LINK]:::process
-    ReadBackup --> RevertCurrent[🔙 current 복구<br/>ln -sfn PREV_TARGET → CURRENT_LINK]:::process
-    RevertCurrent --> ReloadRollback[🔄 Caddy 롤백 reload<br/>sudo caddy reload]:::process
-    ReloadRollback --> FailExit([❌ 배포 실패 종료<br/>exit 1]):::fail
+        %% 검증 1 성공
+        ReloadCaddy[🔄 Caddy Reload]:::aws
+        ValidateCaddy -- Pass --> ReloadCaddy
 
-    Success --> Cleanup[🗑️ 오래된 릴리즈 정리<br/>최근 5개 유지]:::process
-    Cleanup --> Done([✅ 종료]):::success
+        %% 검증 단계 2: 헬스 체크
+        HealthCheck{🏥 Health Check<br/>Curl localhost?}
+        ReloadCaddy --> HealthCheck
+
+        %% 검증 2 실패 (롤백)
+        RevertLink2[🔙 링크 원복<br/>Backup -> Current]:::fail
+        RollbackReload[🔄 Caddy 롤백 Reload]:::fail
+        ExitFail2([❌ 배포 실패<br/>접속 불가]):::fail
+        HealthCheck -- Fail --> RevertLink2 --> RollbackReload --> ExitFail2
+
+        %% 최종 성공
+        Cleanup[🧹 구버전 정리<br/>최신 5개 유지]:::success
+        DeploySuccess([🎉 배포 성공]):::success
+        
+        HealthCheck -- OK --> Cleanup --> DeploySuccess
+    end
+
+    %% 연결선 스타일 (문제가 발생한 줄 수정)
+    linkStyle default stroke-width:2px,fill:none,stroke:#555
 ```
 ```
 1. 아티팩트 다운로드
@@ -439,87 +470,189 @@ flowchart TD
 #### 프론트엔드 CD 스크립트
 
 ```yaml
-# 에러 발생 시 즉시 실패 + 미정의 변수 사용 금지 + 파이프 실패 감지
-set -euo pipefail
+name: FE CD (Deploy to EC2)
 
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch: {}
 
-# 경로 설정
-DEPLOY_DIR="/opt/daeng-map/frontend"            # FE 배포 루트 디렉토리
-RELEASES_DIR="${DEPLOY_DIR}/releases"           # 릴리즈 버전들이 저장되는 디렉토리
-TEMP_DIR="/tmp/fe-deploy-${GITHUB_SHA}"         # scp-action이 업로드한 임시 디렉토리(서버 /tmp 아래)
+permissions:
+  contents: read
+  id-token: write # AWS OIDC 인증을 위해 필요
 
-NEW_VERSION_DIR="${RELEASES_DIR}/${GITHUB_SHA}" # 이번 배포 버전 디렉토리 (커밋 SHA 기준)
-CURRENT_LINK="${DEPLOY_DIR}/current"            # Caddy가 바라보는 “현재 서비스” 심볼릭 링크
-BACKUP_LINK="${DEPLOY_DIR}/backup"              # 롤백을 위한 “직전 서비스” 심볼릭 링크
+concurrency:
+  group: fe-cd-${{ github.ref }}
+  cancel-in-progress: true
 
-echo "🚀 배포 시작: ${GITHUB_SHA}"              # 로그 출력 (이번 배포 버전 확인)
+jobs:
+  # ====================================================
+  # 1. 빌드 Job (변동 없음)
+  # ====================================================
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
 
-# 폴더 생성
-mkdir -p ${RELEASES_DIR}                        # releases 폴더가 없으면 생성
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "pnpm"
+          cache-dependency-path: pnpm-lock.yaml
 
-# 1. 파일을 tmp 디렉토리에서 release 디렉토리로 이동
-echo "📦 파일 이동 중..."                     
+      - name: Enable Corepack (pnpm)
+        run: |
+          corepack enable
+          pnpm -v
 
-if [ -d "${TEMP_DIR}" ]; then                   # TEMP_DIR 디렉토리가 존재하는지 확인
-    mv ${TEMP_DIR} ${NEW_VERSION_DIR}           # tmp 디렉토리를 releases/<SHA>로 이동
-else
-    echo "❌ 전송된 파일이 없습니다."              # TEMP_DIR이 없으면 전송 실패/경로 문제
-    exit 1                                      # 배포 실패 처리
-fi
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
 
-# 2. 백업 링크 갱신 (1단계 통과한 경우 실행됨)
-if [ -L "${CURRENT_LINK}" ]; then               # current가 심볼릭 링크인지 확인(첫 배포면 없을 수 있음)
-  TARGET=$(readlink "${CURRENT_LINK}")          # current가 실제로 가리키는 경로를 읽어옴(직전 릴리즈)
-  ln -sfn "${TARGET}" "${BACKUP_LINK}"          # backup 링크를 직전 릴리즈로 강제 교체
-  echo "cw 백업 링크 갱신: ${BACKUP_LINK} -> ${TARGET}"  # 백업 링크가 어디를 가리키는지 로그 출력
-fi
+      - name: Build (Vite)
+        run: pnpm build
 
-# 3. Current 링크 교체
-ln -sfn "${NEW_VERSION_DIR}" "${CURRENT_LINK}"  # current 링크를 이번 릴리즈로 스왑
-echo "✨ Current 링크 교체: ${CURRENT_LINK} -> ${NEW_VERSION_DIR}"
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-files
+          path: dist
+          retention-days: 30
 
-# 4. Caddy 설정 사전 검증 
-echo "🔍 Caddy 설정 문법 검사..."
-if ! sudo caddy validate --config /etc/caddy/Caddyfile; then
-  echo "❌ Caddy 설정에 오류가 있습니다!"  
-  # 롤백 로직 실행 
-  if [ -L "${BACKUP_LINK}" ]; then
-     ln -sfn "$(readlink "${BACKUP_LINK}")" "${CURRENT_LINK}"
-  fi
-  exit 1
-fi
+  # ====================================================
+  # 2. 배포 Job (수정됨)
+  # ====================================================
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    
+    steps:
+      # AWS 인증
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ap-northeast-2
 
-# 5. Caddy Reload
-echo "🔄 Caddy 리로드..."
-sudo caddy reload --config /etc/caddy/Caddyfile
+      # 아티팩트 다운로드
+      - name: Download build artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: dist-files
+          path: dist
 
-# 6. [간소화] 단순 접속 확인 (최대 3초, 1~2회만 시도)
-echo "🏥 배포 상태 확인..."
+      # 1. 파일 전송 (SCP) -> 스크립트 실행 전 필수 단계
+      - name: Copy files to EC2
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.AWS_HOST }}
+          username: ${{ secrets.AWS_USERNAME }}
+          key: ${{ secrets.AWS_SSH_KEY }}
+          source: "dist/*"
+          target: "/tmp/fe-deploy-${{ github.sha }}"
+          strip_components: 1
 
-# -f: 404/500 에러 시 실패로 간주
-if curl -f -s -o /dev/null --max-time 3 "http://localhost"; then
-  echo "✅ 배포 성공! (HTTP 200 OK)"
-  
-  # 구버전 정리
-  cd ${RELEASES_DIR} && ls -t | tail -n +6 | xargs -I {} rm -rf {}
-else
-  echo "🚨 접속 실패! (Caddy는 떴으나 파일을 못 찾거나 권한 문제)"
-  echo "🔙 롤백 진행..."
-  
-  # 롤백 진행
-  if [ -L "${BACKUP_LINK}" ]; then
-    ln -sfn "$(readlink "${BACKUP_LINK}")" "${CURRENT_LINK}"
-    sudo caddy reload --config /etc/caddy/Caddyfile
-  fi
-  exit 1
-fi
+      # 2. 배포 스크립트 실행 (최적화된 로직 적용)
+      - name: Deploy Script on EC2
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          GITHUB_SHA: ${{ github.sha }}
+        with:
+          host: ${{ secrets.AWS_HOST }}
+          username: ${{ secrets.AWS_USERNAME }}
+          key: ${{ secrets.AWS_SSH_KEY }}
+          envs: GITHUB_SHA
+          script: |
+            #!/usr/bin/env bash
+            
+            # 에러 발생 시 즉시 실패 + 미정의 변수 사용 금지 + 파이프 실패 감지
+            set -euo pipefail
 
+            # === 경로 설정 ===
+            DEPLOY_DIR="/opt/daeng-map/frontend"            # FE 배포 루트
+            RELEASES_DIR="${DEPLOY_DIR}/releases"           # 릴리즈 보관함
+            TEMP_DIR="/tmp/fe-deploy-${GITHUB_SHA}"         # 업로드된 임시 폴더
+
+            NEW_VERSION_DIR="${RELEASES_DIR}/${GITHUB_SHA}" # 이번 배포될 폴더
+            CURRENT_LINK="${DEPLOY_DIR}/current"            # 현재 서비스 중인 심볼릭 링크
+            BACKUP_LINK="${DEPLOY_DIR}/backup"              # 롤백용 백업 링크
+
+            echo "🚀 배포 시작: ${GITHUB_SHA}"
+
+            # 폴더 생성
+            mkdir -p ${RELEASES_DIR}
+
+            # 1. 파일 이동 (Temp -> Releases)
+            echo "📦 파일 이동 중..."
+
+            if [ -d "${TEMP_DIR}" ]; then
+                mv ${TEMP_DIR} ${NEW_VERSION_DIR}
+            else
+                echo "❌ 전송된 파일이 없습니다."
+                exit 1
+            fi
+
+            # 2. 백업 링크 갱신 (직전 버전을 백업으로 저장)
+            if [ -L "${CURRENT_LINK}" ]; then
+              TARGET=$(readlink "${CURRENT_LINK}")
+              ln -sfn "${TARGET}" "${BACKUP_LINK}"
+              echo "cw 백업 링크 갱신: ${BACKUP_LINK} -> ${TARGET}"
+            fi
+
+            # 3. Current 링크 교체 (새 버전 적용)
+            ln -sfn "${NEW_VERSION_DIR}" "${CURRENT_LINK}"
+            echo "✨ Current 링크 교체: ${CURRENT_LINK} -> ${NEW_VERSION_DIR}"
+
+            # 4. Caddy 설정 사전 검증 (안전장치)
+            echo "🔍 Caddy 설정 문법 검사..."
+            if ! sudo caddy validate --config /etc/caddy/Caddyfile; then
+              echo "❌ Caddy 설정 검증 실패! 롤백합니다."
+              
+              # 즉시 롤백 (리로드 전이므로 링크만 돌려놓으면 됨)
+              if [ -L "${BACKUP_LINK}" ]; then
+                 ln -sfn "$(readlink "${BACKUP_LINK}")" "${CURRENT_LINK}"
+                 echo "🔙 링크 원복 완료"
+              fi
+              exit 1
+            fi
+
+            # 5. Caddy Reload (실제 반영)
+            echo "🔄 Caddy 리로드..."
+            sudo caddy reload --config /etc/caddy/Caddyfile
+
+            # 6. 배포 결과 확인 (단순 접속 확인)
+            echo "🏥 배포 상태 확인..."
+
+            # -f: 404/500 에러 시 실패로 간주, --max-time 3: 3초 타임아웃
+            if curl -f -s -o /dev/null --max-time 3 "http://localhost"; then
+              echo "🎉 배포 성공! (HTTP 200 OK)"
+              
+              # 성공했으므로 오래된 버전 정리 (최신 5개 유지)
+              echo "🧹 오래된 버전 정리 중..."
+              cd ${RELEASES_DIR} && ls -t | tail -n +6 | xargs -I {} rm -rf {}
+            else
+              echo "🚨 접속 실패! (Caddy는 떴으나 파일을 못 찾거나 권한 문제)"
+              echo "🔙 롤백 진행..."
+              
+              # 롤백 로직 (링크 복구 + 리로드)
+              if [ -L "${BACKUP_LINK}" ]; then
+                PREV_TARGET=$(readlink "${BACKUP_LINK}")
+                ln -sfn "${PREV_TARGET}" "${CURRENT_LINK}"
+                echo "🔙 Current 링크 복구: ${PREV_TARGET}"
+                
+                sudo caddy reload --config /etc/caddy/Caddyfile
+                echo "🔄 Caddy 롤백 리로드 완료"
+              else
+                echo "❌ 롤백할 백업본이 없습니다."
+              fi
+              
+              # 스크립트 비정상 종료 처리 (GitHub Actions 실패 표시)
+              exit 1
+            fi
 ```
 
 - 프론트엔드는 정적 배포를 수행하기 때문에 문제가 발생한다면 롤백 스크립트를 실행해서 심볼릭 링크만 실행해서 current버전을 가리키던 심볼릭 링크를 backup으로만 바꿔주됨, 따라서 웹서버 Caddy를 Reload만 해주면 되므로 0~1초의 순간적인 다운타임이 발생할 것으로 예상됨
-
-#### 프론트엔드 플로우차트
-
 
 
 ### 백엔드
@@ -547,184 +680,278 @@ fi
     - 서비스 과정에서 에러 발생 → 모니터링 통해서 확인하고 → 디스코드에서 확인 → 수동 대응
         - 즉각적인 대응을 해도 어느정도의 다운타임은 발생
 
+#### 백엔드 CD 플로우차트
+
+```mermaid
+flowchart TD
+    %% 스타일 정의
+    classDef runner fill:#24292f,stroke:#24292f,color:white;
+    classDef aws fill:#FF9900,stroke:#232F3E,color:white,font-weight:bold;
+    classDef success fill:#d1e7dd,stroke:#0f5132,color:#0f5132,stroke-width:2px;
+    classDef fail fill:#f8d7da,stroke:#842029,color:#842029,stroke-width:2px;
+    classDef process fill:#e1f5fe,stroke:#0288d1,color:#01579b;
+
+    %% 1. CI 단계
+    subgraph GitHub_Runner [CI: Build & Transfer]
+        Build[📦 Gradle Build<br/>bootJar]:::runner
+        SCP[📡 SCP 전송<br/>Runner -> EC2 /tmp]:::runner
+        Build --> SCP
+    end
+
+    %% 2. CD 단계
+    subgraph EC2_Server [CD: Blue/Green Deploy]
+        direction TB
+        SCP --> PortCheck{🔍 현재 Active 포트 확인}
+
+        %% 포트 결정 (텍스트를 따옴표로 감싸 에러 방지)
+        PortCheck -- "8080 응답 (Blue)" --> SetGreen1["Target: 8081<br/>(Current: 8080)"]:::process
+        PortCheck -- "응답 없음 (Green)" --> SetGreen2["Target: 8080<br/>(Current: 8081)"]:::process
+
+        %% 새 버전 실행
+        SetGreen1 --> KillZombie
+        SetGreen2 --> KillZombie
+        
+        KillZombie[🧹 Target 포트 청소]
+        KillZombie --> StartApp[🚀 새 애플리케이션 실행]:::aws
+
+        %% 검증 단계
+        StartApp --> HealthCheck{🏥 Health Check<br/>Loop 10회}
+
+        %% ❌ 헬스 체크 실패 시
+        HealthCheck -- Fail --> KillNew1[💀 새 프로세스 Kill]:::fail
+        KillNew1 --> ShowLog[📄 로그 출력 & 종료]:::fail
+
+        %% ✅ 헬스 체크 성공 시
+        HealthCheck -- Pass --> UpdateCaddy["📝 Caddy Config 변경<br/>reverse_proxy -> TargetPort"]:::process
+        UpdateCaddy --> ReloadCaddy{🔄 Caddy Reload}
+
+        %% ❌ Caddy 리로드 실패
+        ReloadCaddy -- Fail --> RevertConfig[🔙 Config 원복]:::fail
+        RevertConfig --> RevertReload[🔄 롤백 Reload]:::fail
+        RevertReload --> KillNew2[💀 새 프로세스 Kill]:::fail
+
+        %% 🎉 최종 성공
+        ReloadCaddy -- Success --> KillOld[🛑 구버전 종료]:::success
+        KillOld --> Cleanup[🧹 릴리즈 정리]:::success
+        Cleanup --> Finish([🎉 배포 완료]):::success
+    end
+```
+
 #### 백엔드 CD 스크립트
 
 ```yaml
-set -e # 중간에 에러(리턴코드 != 0) 발생하면 즉시 종료해서, 실패를 조기에 감지
+name: BE CD (Blue/Green Deploy)
 
-# === 설정 변수 ===
-BASE_DIR="/opt/daeng-map/backend"                 # 백엔드 배포 루트 디렉토리
-RELEASES_DIR="${BASE_DIR}/releases"               # 릴리즈(버전)들을 SHA별로 쌓아두는 폴더
-NEW_RELEASE_DIR="${RELEASES_DIR}/${GITHUB_SHA}"   # 이번 배포 릴리즈 폴더(커밋 SHA 기준)
-TEMP_JAR_DIR="/tmp/be-deploy-${GITHUB_SHA}"       # scp로 업로드된 임시 JAR 위치(/tmp 하위)
-UPSTREAM_CONF="/etc/caddy/conf.d/upstream.caddy"  # Caddy가 import 해서 reverse_proxy 대상 포트를 읽는 파일(가정)
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch: {}
 
-# 1. 포트 확인 및 결정
-IS_8080_ALIVE=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/api/health || echo "fail")
+permissions:
+  contents: read
+  id-token: write # AWS OIDC 인증용
 
-if [ "$IS_8080_ALIVE" == "200" ]; then            # 8080이 정상(200)이라면
-  TARGET_PORT=8081                                # 새 버전은 반대편인 8081에 띄움 (Green)
-  CURRENT_PORT=8080                               # 현재 서비스 포트는 8080 (Blue)
-else                                              # 8080이 살아있지 않다면(혹은 200이 아니라면)
-  TARGET_PORT=8080                                # 새 버전을 8080에 띄움
-  CURRENT_PORT=8081                               # 현재 서비스 포트는 8081이라고 가정
-fi
+concurrency:
+  group: be-cd-${{ github.ref }}
+  cancel-in-progress: true
 
-echo "🔵 현재 활성 포트: $CURRENT_PORT"            # 현재 트래픽을 받는 포트(추정)를 로그로 출력
-echo "🟢 배포 타겟 포트: $TARGET_PORT"             # 새 버전을 띄울 포트를 로그로 출력
+jobs:
+  # ====================================================
+  # 1. 빌드 Job
+  # ====================================================
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
 
-# 2. 파일 준비
-mkdir -p ${NEW_RELEASE_DIR}                       # 이번 릴리즈 디렉토리 생성
-mv ${TEMP_JAR_DIR}/*.jar ${NEW_RELEASE_DIR}/app.jar # 임시 업로드 폴더에 있는 jar를 릴리즈 폴더로 이동
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
 
-# 기존에 해당 포트에서 돌고 있는 프로세스가 있다면 종료 
-PID_TO_KILL=$(lsof -ti :${TARGET_PORT} || true)
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
 
-if [ -n "$PID_TO_KILL" ]; then                    # 포트 점유 PID가 존재하면(비어있지 않으면)
-  echo "🧹 타겟 포트($TARGET_PORT)의 기존 프로세스 정리 (PID: $PID_TO_KILL)..."  # 정리 로그
-  kill -9 $PID_TO_KILL || true                    # 강제 종료(SIGKILL). 실패해도 계속 진행
-fi
+      - name: Build with Gradle
+        run: ./gradlew clean bootJar -x test
 
-# 3. 새 애플리케이션 실행
-echo "🚀 애플리케이션 시작 (Port: $TARGET_PORT)..." # 새 애플리케이션 기동 로그
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-jar
+          path: build/libs/*.jar
+          retention-days: 1
 
-nohup java -jar -Dserver.port=${TARGET_PORT} \
-  -Dspring.profiles.active=prod \
-  ${NEW_RELEASE_DIR}/app.jar > ${NEW_RELEASE_DIR}/app.log 2>&1 &
-
-
-NEW_PID=$!                                        # 방금 백그라운드로 띄운 프로세스의 PID 저장
-echo "📝 새 프로세스 PID: $NEW_PID"                # 새 프로세스 PID 로그 출력
-
-# 4. 헬스 체크
-echo "🏥 헬스 체크 시작..."                       
-HEALTH_CHECK_URL="http://localhost:${TARGET_PORT}/api/health" # 타겟 포트로 헬스 체크 엔드포인트 호출
-IS_HEALTHY=0                                      # 헬스 성공 여부 플래그(0=실패, 1=성공)
-
-for i in {1..10}; do                               # 최대 10번 시도
-  sleep 5                                          # 5초 대기(부팅 시간 고려)
-  HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" ${HEALTH_CHECK_URL} || echo "fail")
-  # - 타겟 포트의 헬스 체크 호출 후 상태코드만 얻음
-  # - 실패하면 "fail"로 대체해서 스크립트가 죽지 않게 함
-
-  if [ "$HTTP_CODE" == "200" ]; then               # 200이면 서비스가 정상 기동했다고 판단
-    echo "✅ 헬스 체크 성공! (Port: $TARGET_PORT)"   # 성공 로그
-    IS_HEALTHY=1                                   # 성공 플래그 ON
-    break                                          # 재시도 루프 종료
-  else
-    echo "⏳ 시작 대기 중... ($i/10) (Code: $HTTP_CODE)" # 아직 기동 중/실패 상태 로그
-  fi
-done
-
-# 5. 결과 처리 및 트래픽 전환 
-if [ "$IS_HEALTHY" -eq 1 ]; then                   # 헬스 체크 성공 
-    echo "🔄 Caddy 연결 변경 중 (Port: $TARGET_PORT)..." # 프록시 대상 변경 로그
+  # ====================================================
+  # 2. 배포 Job (Blue/Green)
+  # ====================================================
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
     
-    echo "reverse_proxy localhost:${TARGET_PORT}" | tee ${UPSTREAM_CONF}
+    steps:
+      # AWS 인증
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ap-northeast-2
 
-    if sudo caddy reload --config /etc/caddy/Caddyfile; the
-        echo "🎉 배포 성공 및 트래픽 전환 완료."       # 성공 로그
-        
-        # 6. 구버전 종료
-        OLD_PID=$(lsof -ti :${CURRENT_PORT} || true) # 기존 포트를 점유 중인 프로세스 PID 찾기
-        if [ -n "$OLD_PID" ]; then                   # 구버전 PID가 존재하면
-            echo "🛑 구버전 프로세스 종료 (Port: $CURRENT_PORT, PID: $OLD_PID)..." # 종료 로그
-            kill -15 $OLD_PID                         # 정상 종료(SIGTERM) 시도 (graceful)
-            sleep 5                                   # 종료 대기
-            kill -9 $OLD_PID 2>/dev/null || true       # 안 죽으면 강제 종료(SIGKILL), 에러 무시
-        fi
-    else
-        echo "🚨 Caddy Reload 실패! 롤백합니다."       # 리로드 실패 시 트래픽 전환 실패로 간주
-        
-        echo "reverse_proxy localhost:${CURRENT_PORT}" | tee ${UPSTREAM_CONF}
-        # - upstream.caddy를 기존 포트로 되돌림(롤백)
-        # - (여기도 권한 문제 가능. sudo tee 권장)
+      # 아티팩트 다운로드
+      - name: Download build artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: app-jar
+          path: build/libs
 
-        sudo caddy reload --config /etc/caddy/Caddyfile 
-        kill -9 $NEW_PID                                
-        exit 1                                         
-    fi
-else
-    echo "❌ 헬스 체크 실패. 배포를 중단하고 새 프로세스를 종료합니다." 
-    kill -9 $NEW_PID                                     # 새 프로세스 강제 종료(실패 버전 정리)
-    exit 1                                               # 배포 실패로 처리
-fi
+      # 1. 파일 전송 (SCP) -> 임시 폴더로 전송
+      - name: Copy JAR to EC2
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.AWS_HOST }}
+          username: ${{ secrets.AWS_USERNAME }}
+          key: ${{ secrets.AWS_SSH_KEY }}
+          source: "build/libs/*.jar"
+          target: "/tmp/be-deploy-${{ github.sha }}"
+          strip_components: 2 # build/libs/ 경로 제거하고 jar만 전송
 
-# 오래된 릴리즈 폴더 정리 최근 5개는 남겨둠
-cd ${RELEASES_DIR} && ls -t | tail -n +6 | xargs -I {} rm -rf {}
+      # 2. 배포 스크립트 실행 (Blue/Green Logic)
+      - name: Deploy with Port Switching
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          GITHUB_SHA: ${{ github.sha }}
+        with:
+          host: ${{ secrets.AWS_HOST }}
+          username: ${{ secrets.AWS_USERNAME }}
+          key: ${{ secrets.AWS_SSH_KEY }}
+          envs: GITHUB_SHA
+          script: |
+            #!/usr/bin/env bash
+            set -euo pipefail # 에러 발생 시 즉시 종료
 
+            # === 설정 변수 ===
+            BASE_DIR="/opt/daeng-map/backend"
+            RELEASES_DIR="${BASE_DIR}/releases"
+            NEW_RELEASE_DIR="${RELEASES_DIR}/${GITHUB_SHA}"
+            TEMP_JAR_DIR="/tmp/be-deploy-${GITHUB_SHA}"
+            UPSTREAM_CONF="/etc/caddy/conf.d/upstream.caddy"
 
+            echo "🚀 배포 시작: ${GITHUB_SHA}"
+            
+            # 폴더 생성
+            mkdir -p ${RELEASES_DIR}
+
+            # 1. 포트 확인 및 결정 (Blue/Green)
+            # 현재 8080이 살아있는지 확인 (타임아웃 2초)
+            IS_8080_ALIVE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 2 http://localhost:8080/api/health || echo "fail")
+
+            if [ "$IS_8080_ALIVE" == "200" ]; then
+              TARGET_PORT=8081
+              CURRENT_PORT=8080
+            else
+              TARGET_PORT=8080
+              CURRENT_PORT=8081
+            fi
+
+            echo "🔵 현재 활성 포트: $CURRENT_PORT"
+            echo "🟢 배포 타겟 포트: $TARGET_PORT"
+
+            # 2. 파일 준비 (임시 폴더 -> 릴리즈 폴더)
+            mkdir -p ${NEW_RELEASE_DIR}
+            if [ -d "${TEMP_JAR_DIR}" ]; then
+                mv ${TEMP_JAR_DIR}/*.jar ${NEW_RELEASE_DIR}/app.jar
+            else
+                echo "❌ 전송된 JAR 파일이 없습니다."
+                exit 1
+            fi
+
+            # 기존에 타겟 포트에서 돌고 있는 좀비 프로세스가 있다면 정리
+            PID_TO_KILL=$(lsof -ti :${TARGET_PORT} || true)
+            if [ -n "$PID_TO_KILL" ]; then
+              echo "🧹 타겟 포트($TARGET_PORT)의 기존 프로세스 정리 (PID: $PID_TO_KILL)..."
+              kill -9 $PID_TO_KILL || true
+            fi
+
+            # 3. 새 애플리케이션 실행
+            echo "🚀 애플리케이션 시작 (Port: $TARGET_PORT)..."
+
+            nohup java -jar -Dserver.port=${TARGET_PORT} \
+              -Dspring.profiles.active=prod \
+              ${NEW_RELEASE_DIR}/app.jar > ${NEW_RELEASE_DIR}/app.log 2>&1 &
+
+            NEW_PID=$!
+            echo "📝 새 프로세스 PID: $NEW_PID"
+
+            # 4. 헬스 체크
+            echo "🏥 헬스 체크 시작..."
+            HEALTH_CHECK_URL="http://localhost:${TARGET_PORT}/api/health"
+            IS_HEALTHY=0
+
+            for i in {1..10}; do
+              sleep 5
+              # curl 실패 시 스크립트가 죽지 않도록 || echo "fail" 처리
+              HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" ${HEALTH_CHECK_URL} || echo "fail")
+
+              if [ "$HTTP_CODE" == "200" ]; then
+                echo "✅ 헬스 체크 성공! (Port: $TARGET_PORT)"
+                IS_HEALTHY=1
+                break
+              else
+                echo "⏳ 시작 대기 중... ($i/10) (Code: $HTTP_CODE)"
+              fi
+            done
+
+            # 5. 결과 처리 및 트래픽 전환
+            if [ "$IS_HEALTHY" -eq 1 ]; then
+                echo "🔄 Caddy 연결 변경 중 (Port: $TARGET_PORT)..."
+                
+                # [수정] sudo 권한으로 파일 쓰기
+                echo "reverse_proxy localhost:${TARGET_PORT}" | sudo tee ${UPSTREAM_CONF} > /dev/null
+
+                if sudo caddy reload --config /etc/caddy/Caddyfile; then
+                    echo "🎉 배포 성공 및 트래픽 전환 완료."
+                    
+                    # 6. 구버전 종료 (Graceful Shutdown)
+                    OLD_PID=$(lsof -ti :${CURRENT_PORT} || true)
+                    if [ -n "$OLD_PID" ]; then
+                        echo "🛑 구버전 프로세스 종료 (Port: $CURRENT_PORT, PID: $OLD_PID)..."
+                        kill -15 $OLD_PID
+                        sleep 5
+                        # 안 죽으면 강제 종료
+                        kill -9 $OLD_PID 2>/dev/null || true
+                    fi
+                else
+                    echo "🚨 Caddy Reload 실패! 롤백합니다."
+                    
+                    # 롤백: 설정 원복
+                    echo "reverse_proxy localhost:${CURRENT_PORT}" | sudo tee ${UPSTREAM_CONF} > /dev/null
+                    sudo caddy reload --config /etc/caddy/Caddyfile
+                    
+                    # 실패한 새 프로세스 종료
+                    kill -9 $NEW_PID
+                    exit 1
+                fi
+            else
+                echo "❌ 헬스 체크 실패. 배포를 중단하고 새 프로세스를 종료합니다."
+                
+                # 실패한 프로세스 정리 및 로그 출력
+                kill -9 $NEW_PID
+                echo "=== Application Log (Last 20 lines) ==="
+                tail -n 20 ${NEW_RELEASE_DIR}/app.log
+                exit 1
+            fi
+
+            # 오래된 릴리즈 폴더 정리 (최근 5개 유지)
+            echo "🧹 오래된 릴리즈 정리 중..."
+            cd ${RELEASES_DIR} && ls -t | tail -n +6 | xargs -I {} rm -rf {}
 ```
 
 - 백엔드는 Spring Boot 애플리케이션으로, 배포 중 서비스 중단을 최소화하기 위해 Blue/Green(포트 스위칭 기반) 배포를 적용
 
 - 단일 인스턴스 환경이라 인스턴스를 추가로 띄우는 방식의 Blue/Green은 제한적이므로 8080/8081 두 포트에 교대로 신규 버전을 기동한 뒤 프록시(Caddy) 업스트림을 스위칭하는 방식으로 트래픽을 전환
 
-#### 백엔드 CD 플로우 차트
-
-```mermaid
-flowchart TD
-  %% 스타일
-  classDef start fill:#333,stroke:#fff,stroke-width:2px,color:#fff;
-  classDef process fill:#e1f5fe,stroke:#01579b,stroke-width:2px;
-  classDef decision fill:#fff9c4,stroke:#fbc02d,stroke-width:2px;
-  classDef success fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
-  classDef fail fill:#ffebee,stroke:#c62828,stroke-width:2px;
-
-  Start([🚀 BE CD 시작<br/>GITHUB_SHA]):::start
-
-  %% 0) 경로/변수 준비
-  Start --> Vars[🧩 변수 설정<br/>BASE_DIR / RELEASES_DIR / UPSTREAM_CONF]:::process
-
-  %% 1) 현재 포트 판별
-  Vars --> Check8080{8080 헬스체크 200인가?<br/>GET /api/health}:::decision
-  Check8080 -- "Yes" --> SetPorts1[🎯 포트 결정<br/>CURRENT=8080<br/>TARGET=8081]:::process
-  Check8080 -- "No" --> SetPorts2[🎯 포트 결정<br/>CURRENT=8081 가정<br/>TARGET=8080]:::process
-
-  SetPorts1 --> PrepRelease
-  SetPorts2 --> PrepRelease
-
-  %% 2) 릴리즈 준비 + 기존 타겟 포트 정리
-  PrepRelease[📦 릴리즈 준비<br/>mkdir releases/SHA<br/>mv tmp/*.jar → app.jar]:::process
-  PrepRelease --> KillTarget{타겟 포트 프로세스 존재?<br/>lsof -ti :TARGET}:::decision
-  KillTarget -- "Yes" --> KillTargetPID[🧹 타겟 포트 프로세스 강제 종료<br/>kill -9]:::process
-  KillTarget -- "No" --> StartNew
-
-  KillTargetPID --> StartNew
-
-  %% 3) 새 버전 기동
-  StartNew[🚀 새 버전 실행<br/>nohup java -jar<br/>-Dserver.port=TARGET]:::process
-  StartNew --> HealthLoop{헬스체크 성공?<br/>최대 10회 / 5초 간격}:::decision
-
-  HealthLoop -- "200 OK" --> SwitchUpstream
-  HealthLoop -- "Not 200" --> Wait[⏳ 5초 대기<br/>sleep 5]:::process
-  Wait --> HealthLoop
-
-  %% 4) 트래픽 전환(Caddy)
-  SwitchUpstream[🔁 업스트림 변경<br/>upstream.caddy에<br/>reverse_proxy localhost:TARGET]:::process
-  SwitchUpstream --> ReloadCaddy{Caddy reload 성공?<br/>sudo caddy reload}:::decision
-
-  %% 5) 성공 시 구버전 종료
-  ReloadCaddy -- "Yes" --> KillOld{구버전 포트 프로세스 존재?<br/>lsof -ti :CURRENT}:::decision
-  KillOld -- "Yes" --> StopOld[🛑 구버전 종료<br/>kill -15 → sleep → kill -9]:::process
-  KillOld -- "No" --> Cleanup
-
-  StopOld --> Cleanup
-
-  %% 6) 실패 처리: Caddy reload 실패 시 롤백
-  ReloadCaddy -- "No" --> RollbackUpstream[↩️ 업스트림 롤백<br/>reverse_proxy localhost:CURRENT]:::process
-  RollbackUpstream --> ReloadRollback[🔄 Caddy 롤백 reload]:::process
-  ReloadRollback --> KillNewOnFail[❌ 새 프로세스 종료<br/>kill -9 NEW_PID]:::process
-  KillNewOnFail --> FailExit([❌ 배포 실패 종료<br/>exit 1]):::fail
-
-  %% 7) 헬스 체크 실패 시 중단
-  HealthLoop -- "10회 모두 실패" --> KillNewHealthFail[❌ 헬스 실패<br/>새 프로세스 종료<br/>kill -9 NEW_PID]:::process
-  KillNewHealthFail --> FailExit
-
-  %% 8) 성공 후 정리
-  Cleanup[🗑️ 오래된 릴리즈 정리<br/>최근 5개 유지]:::process
-  Cleanup --> Success([🎉 배포 성공]):::success
-```
 
 ### AI
 
@@ -734,138 +961,232 @@ flowchart TD
 3. 현재 애플리케이션 종료
 4. 새로 애플리케이션 실행
 
-#### AI CD 스크립트
-
-```yaml
-set -e  # 중간에 하나라도 실패(리턴코드 != 0)하면 즉시 종료해서 실패를 빠르게 감지
-
-# === 설정 ===
-DEPLOY_ROOT="/opt/daeng-map/ai"                       # AI 서버 코드가 배포될 실제 디렉토리
-TEMP_ZIP="/tmp/ai-deploy-${GITHUB_SHA}/dist/ai-source.zip" # EC2로 전송된 zip 파일의 경로
-
-VENV_PATH="${DEPLOY_ROOT}/venv"                       # 서버에 생성/유지할 Python 가상환경 경로(배포마다 재사용)
-
-echo "🚀 AI 서버 배포 시작..."                         # 배포 시작 로그
-
-# 1. 폴더 준비 및 소스코드 압축 해제
-mkdir -p ${DEPLOY_ROOT}                               # 배포 루트 폴더가 없으면 생성
-
-# (선택) 기존 코드 백업이 필요하면 여기서 cp/rsync로 백업 가능
-# 여기서는 zip을 풀어서 DEPLOY_ROOT에 덮어쓰는 방식으로 진행
-
-unzip -o ${TEMP_ZIP} -d ${DEPLOY_ROOT}                # zip 파일을 DEPLOY_ROOT로 압축 해제
-rm -rf "/tmp/ai-deploy-${GITHUB_SHA}"                 # 임시 업로드 디렉토리 정리
-
-# 2. 의존성 설치 (requirements.txt 변경 시 반영)
-echo "📦 의존성 설치 중..."                            # 의존성 설치 시작 로그
-
-if [ ! -d "${VENV_PATH}" ]; then                      # 가상환경 폴더가 없으면
-  python3 -m venv ${VENV_PATH}                        # python venv 생성
-fi
-
-source ${VENV_PATH}/bin/activate                      # 가상환경 활성화
-pip install --upgrade pip                             # pip 최신으로 업그레이드
-
-if [ -f "${DEPLOY_ROOT}/requirements.txt" ]; then     # requirements.txt가 존재하면
-    pip install -r ${DEPLOY_ROOT}/requirements.txt    # 요구 패키지 설치/업데이트
-fi
-
-# 3. 기존 애플리케이션 종료 (Port 기반)
-echo "🛑 기존 프로세스 종료 중 (Port: ${APP_PORT})..." # 현재 포트를 사용 중인 기존 AI 서버 프로세스를 종료할 것임을 로그로 표시
-
-PID=$(lsof -t -i:${APP_PORT} || true)                 # APP_PORT를 점유 중인 프로세스 PID 조회
-# - lsof -t: PID만 출력
-# - -i:PORT: 해당 포트를 사용하는 프로세스 검색
-# - || true: 프로세스가 없거나 lsof가 실패해도(set -e로) 스크립트가 죽지 않게 처리
-
-if [ -n "$PID" ]; then                                # PID가 비어있지 않으면
-  echo " - Found PID: $PID. Killing..."               # 어떤 PID를 종료할지 출력
-  kill -15 $PID                                       # SIGTERM으로 정상 종료시도
-
-  sleep 5                                             # 종료될 시간을 조금 대기(5초)
-
-  if kill -0 $PID 2>/dev/null; then                   # 아직 프로세스가 살아있는지 확인
-    echo " - Force killing PID: $PID"                 # 아직 살아있으면 강제 종료 안내
-    kill -9 $PID                                      # SIGKILL로 강제 종료
-  fi
-else
-  echo " - 실행 중인 프로세스가 없습니다."             # 기존 프로세스가 없으면 그냥 넘어감
-fi
-
-# 4. 새 애플리케이션 실행
-echo "🔥 새 애플리케이션 실행 중..."                   # 새 서버 기동 시작 로그
-cd ${DEPLOY_ROOT}                                     # 실행 위치를 배포 루트로 이동(코드 기준 상대경로 문제 방지)
-
-nohup uvicorn main:app --host 0.0.0.0 --port ${APP_PORT} > app.log 2>&1 &
-
-sleep 3                                               # 프로세스가 뜰 시간을 짧게 대기(너무 짧으면 느린 부팅에서 실패로 오판 가능)
-NEW_PID=$(lsof -t -i:${APP_PORT})                      # 해당 포트를 점유한 프로세스 PID 확인(새로 뜬 프로세스가 있는지 체크)
-
-if [ -n "$NEW_PID" ]; then                             # 새 PID가 있으면 정상 기동으로 판단
-  echo "✅ 배포 성공! (PID: $NEW_PID, Port: ${APP_PORT})" 
-else
-  echo "❌ 배포 실패: 프로세스가 실행되지 않았습니다. 로그를 확인하세요." 
-  tail -n 20 app.log                                
-  exit 1                                               # 워크플로우 실패 처리
-fi
-```
-- AI서버는 한대만 실행하는 것도 큰 비용이들기 때문에 Blue/Green 배포를 수행하도록 스케일 아웃 또는 스케일 업하기는 현실적으로 어려워 중단 배포 방식을 선택했음
-
 #### AI CD 플로우차트
 
 ```mermaid
 flowchart TD
-  %% 스타일
-  classDef start fill:#333,stroke:#fff,stroke-width:2px,color:#fff;
-  classDef process fill:#e1f5fe,stroke:#01579b,stroke-width:2px;
-  classDef decision fill:#fff9c4,stroke:#fbc02d,stroke-width:2px;
-  classDef success fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
-  classDef fail fill:#ffebee,stroke:#c62828,stroke-width:2px;
+    %% 스타일 정의
+    classDef runner fill:#24292f,stroke:#24292f,color:white;
+    classDef aws fill:#FF9900,stroke:#232F3E,color:white,font-weight:bold;
+    classDef process fill:#e1f5fe,stroke:#0288d1,color:#01579b;
+    classDef stop fill:#fff3cd,stroke:#856404,color:#856404;
+    classDef success fill:#d1e7dd,stroke:#0f5132,color:#0f5132,stroke-width:2px;
+    classDef fail fill:#f8d7da,stroke:#842029,color:#842029,stroke-width:2px;
 
-  Start([🚀 AI CD 시작<br/>GITHUB_SHA / APP_PORT]):::start
+    %% 1. CI 단계
+    subgraph GitHub_Runner [CI: Package & Transfer]
+        Zip["📦 Source Zip 압축<br/>(.git, venv 제외)"]:::runner
+        SCP["📡 SCP 파일 전송<br/>Runner -> EC2 /tmp"]:::runner
+        Zip --> SCP
+    end
 
-  %% 0) 변수/폴더 준비
-  Start --> SetVars[🧩 변수 설정<br/>DEPLOY_ROOT / TEMP_ZIP / VENV_PATH]:::process
-  SetVars --> MkDeployRoot[📁 배포 폴더 준비<br/>mkdir -p DEPLOY_ROOT]:::process
+    %% 2. CD 단계
+    subgraph EC2_Server [CD: Stop & Start Deploy]
+        direction TB
+        SCP --> Unzip["📂 압축 해제 & 폴더 준비"]:::aws
 
-  %% 1) 소스 압축 해제 및 임시폴더 정리
-  MkDeployRoot --> Unzip[📦 소스코드 반영<br/>unzip TEMP_ZIP -> DEPLOY_ROOT]:::process
-  Unzip --> CleanTmp[🧹 임시 업로드 폴더 삭제<br/>rm -rf tmp deploy dir]:::process
+        %% 환경 설정
+        Unzip --> VenvCheck{"🐍 가상환경(venv)<br/>존재 확인"}
+        VenvCheck -- No --> CreateVenv["가상환경 생성"]:::process
+        VenvCheck -- Yes --> ActivateVenv
+        CreateVenv --> ActivateVenv["가상환경 활성화"]:::process
+        ActivateVenv --> InstallDep["📦 Pip Install<br/>requirements.txt"]:::process
 
-  %% 2) 가상환경/의존성 설치
-  CleanTmp --> CheckVenv{venv 폴더 존재?}:::decision
-  CheckVenv -- "No" --> CreateVenv[🐍 venv 생성<br/>python3 -m venv]:::process
-  CheckVenv -- "Yes" --> ActivateVenv
+        %% 중단 (Stop)
+        InstallDep --> CheckOld{"🔍 구버전 프로세스<br/>(Lsof Port Check)"}
+        CheckOld -- "Found (Running)" --> KillGrace["🛑 Graceful Kill (-15)"]:::stop
+        KillGrace --> CheckKill{종료 확인}
+        CheckKill -- "Still Alive" --> KillForce["💀 Force Kill (-9)"]:::stop
+        CheckKill -- "Dead" --> StartNew
+        KillForce --> StartNew
+        CheckOld -- "Not Found" --> StartNew
 
-  CreateVenv --> ActivateVenv[✅ venv 활성화<br/>source venv bin activate]:::process
-  ActivateVenv --> UpgradePip[⬆️ pip 업그레이드<br/>pip install --upgrade pip]:::process
-  UpgradePip --> HasReq{requirements.txt 존재?}:::decision
-  HasReq -- "Yes" --> InstallReq[📦 의존성 설치<br/>pip install -r requirements]:::process
-  HasReq -- "No" --> StopOld
+        %% 시작 (Start)
+        StartNew["🔥 새 프로세스 실행<br/>nohup uvicorn"]:::aws
+        StartNew --> Wait["⏳ 5초 대기 (Booting)"]
+        Wait --> Verify{"🏥 PID 확인"}
 
-  InstallReq --> StopOld
-
-  %% 3) 기존 프로세스 종료
-  StopOld[🛑 기존 프로세스 탐색<br/>lsof -t -i:APP_PORT]:::process
-  StopOld --> HasOldPID{PID 존재?}:::decision
-  HasOldPID -- "No" --> StartNew
-  HasOldPID -- "Yes" --> KillTerm[🧯 정상 종료 시도<br/>kill -15]:::process
-  KillTerm --> WaitKill[⏳ 종료 대기<br/>sleep 5]:::process
-  WaitKill --> StillAlive{아직 살아있나?<br/>kill -0 PID}:::decision
-  StillAlive -- "Yes" --> KillForce[💥 강제 종료<br/>kill -9]:::process
-  StillAlive -- "No" --> StartNew
-  KillForce --> StartNew
-
-  %% 4) 신규 프로세스 기동
-  StartNew[🔥 새 서버 실행<br/>nohup uvicorn ... --port APP_PORT]:::process
-  StartNew --> WaitBoot[⏳ 기동 대기<br/>sleep 3]:::process
-  WaitBoot --> CheckNewPID[🔎 새 PID 확인<br/>lsof -t -i:APP_PORT]:::process
-  CheckNewPID --> IsUp{새 PID 존재?}:::decision
-
-  IsUp -- "Yes" --> Success([✅ 배포 성공]):::success
-  IsUp -- "No" --> TailLog[📄 로그 확인<br/>tail -n 20 app.log]:::process
-  TailLog --> FailExit([❌ 배포 실패<br/>exit 1]):::fail
+        %% 검증
+        Verify -- "PID 존재" --> Success([🎉 배포 성공]):::success
+        Verify -- "PID 없음" --> LogCheck["📄 로그 출력<br/>tail app.log"]:::fail
+        LogCheck --> Fail([❌ 배포 실패]):::fail
+    end
 ```
+
+#### AI CD 스크립트
+
+```yaml
+name: AI CD (Stop & Start Deploy)
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  id-token: write # AWS OIDC 인증용
+
+concurrency:
+  group: ai-cd-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ====================================================
+  # 1. 아티팩트 생성 Job (Source -> Zip)
+  # ====================================================
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # 불필요한 파일 제외하고 소스코드 압축
+      - name: Create source archive
+        run: |
+          mkdir -p dist
+          # .git 폴더, 기존 venv, 캐시 등을 제외하고 zip 생성
+          zip -r dist/ai-source.zip . -x "*.git*" "venv/*" "__pycache__/*" "*.idea/*" "*.vscode/*"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ai-source
+          path: dist/ai-source.zip
+          retention-days: 1
+
+  # ====================================================
+  # 2. 배포 Job (EC2)
+  # ====================================================
+  deploy:
+    needs: package
+    runs-on: ubuntu-latest
+    
+    steps:
+      # AWS 인증
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ap-northeast-2
+
+      # 아티팩트 다운로드
+      - name: Download artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ai-source
+          path: dist
+
+      # 1. 파일 전송 (SCP)
+      - name: Copy source to EC2
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.AWS_HOST }}
+          username: ${{ secrets.AWS_USERNAME }}
+          key: ${{ secrets.AWS_SSH_KEY }}
+          source: "dist/ai-source.zip"
+          target: "/tmp/ai-deploy-${{ github.sha }}"
+          # dist 폴더 껍데기를 포함해서 보냄 (나중에 경로 맞춰서 풀기 위함)
+
+      # 2. 배포 스크립트 실행
+      - name: Deploy Script on EC2
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          GITHUB_SHA: ${{ github.sha }}
+          APP_PORT: ${{ secrets.AI_APP_PORT }} # 예: 8000
+        with:
+          host: ${{ secrets.AWS_HOST }}
+          username: ${{ secrets.AWS_USERNAME }}
+          key: ${{ secrets.AWS_SSH_KEY }}
+          envs: GITHUB_SHA, APP_PORT
+          script: |
+            #!/usr/bin/env bash
+            set -e  # 에러 발생 시 즉시 종료
+
+            # === 설정 ===
+            DEPLOY_ROOT="/opt/daeng-map/ai"                        # 배포 디렉토리
+            TEMP_ZIP="/tmp/ai-deploy-${GITHUB_SHA}/dist/ai-source.zip" # 업로드된 zip 경로
+            VENV_PATH="${DEPLOY_ROOT}/venv"                        # 가상환경 경로
+
+            echo "🚀 AI 서버 배포 시작... (Port: ${APP_PORT})"
+
+            # 1. 폴더 준비 및 압축 해제
+            mkdir -p ${DEPLOY_ROOT}
+            
+            # (선택) unzip이 없으면 설치: sudo apt install unzip -y
+            if ! command -v unzip &> /dev/null; then
+                echo "📦 unzip 설치 중..."
+                sudo apt update && sudo apt install unzip -y
+            fi
+
+            echo "📦 소스코드 압축 해제..."
+            unzip -o ${TEMP_ZIP} -d ${DEPLOY_ROOT} > /dev/null # 로그 너무 길면 > /dev/null
+            rm -rf "/tmp/ai-deploy-${GITHUB_SHA}"
+
+            # 2. 의존성 설치
+            echo "📦 Python 가상환경 및 의존성 설정..."
+            if [ ! -d "${VENV_PATH}" ]; then
+              echo " - 가상환경 생성 중..."
+              python3 -m venv ${VENV_PATH}
+            fi
+
+            source ${VENV_PATH}/bin/activate
+            pip install --upgrade pip > /dev/null
+
+            if [ -f "${DEPLOY_ROOT}/requirements.txt" ]; then
+                echo " - requirements.txt 설치 중..."
+                pip install -r ${DEPLOY_ROOT}/requirements.txt > /dev/null
+            fi
+
+            # 3. 기존 애플리케이션 종료
+            echo "🛑 기존 프로세스 종료 (Port: ${APP_PORT})..."
+            
+            # lsof가 없으면 설치: sudo apt install lsof -y
+            if ! command -v lsof &> /dev/null; then
+                 sudo apt update && sudo apt install lsof -y
+            fi
+
+            PID=$(lsof -t -i:${APP_PORT} || true)
+
+            if [ -n "$PID" ]; then
+              echo " - Found PID: $PID. Killing..."
+              kill -15 $PID
+              sleep 5
+              
+              if kill -0 $PID 2>/dev/null; then
+                echo " - Force killing PID: $PID"
+                kill -9 $PID
+              fi
+            else
+              echo " - 실행 중인 프로세스가 없습니다."
+            fi
+
+            # 4. 새 애플리케이션 실행
+            echo "🔥 새 애플리케이션 실행 중..."
+            cd ${DEPLOY_ROOT}
+
+            # uvicorn 실행 (로그는 app.log에 기록)
+            # --reload 옵션은 운영 환경에서는 보통 뺍니다.
+            nohup uvicorn main:app --host 0.0.0.0 --port ${APP_PORT} > app.log 2>&1 &
+
+            # 5. 기동 확인
+            echo "🏥 기동 상태 확인 (5초 대기)..."
+            sleep 5
+            
+            NEW_PID=$(lsof -t -i:${APP_PORT})
+
+            if [ -n "$NEW_PID" ]; then
+              echo "✅ 배포 성공! (PID: $NEW_PID, Port: ${APP_PORT})"
+            else
+              echo "❌ 배포 실패: 프로세스가 실행되지 않았습니다. 로그를 확인하세요."
+              echo "=== app.log (Last 20 lines) ==="
+              tail -n 20 app.log
+              exit 1
+            fi
+```
+- AI서버는 한대만 실행하는 것도 큰 비용이들기 때문에 Blue/Green 배포를 수행하도록 스케일 아웃 또는 스케일 업하기는 현실적으로 어려워 중단 배포 방식을 선택했음
+
+#### AI CD 플로우차트
 
 
 #### 파이프라인 구성
