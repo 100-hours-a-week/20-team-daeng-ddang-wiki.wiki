@@ -1,8 +1,8 @@
 # API 설계서
 [API 설계서](https://docs.google.com/spreadsheets/d/1bLjLezC4-XIqviSz4H0t9BAwv7pYo1nnQeeSBlXi0kA/edit?gid=1352995101#gid=1352995101)
 
-# API Best Practice
-[API Best Practice](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/2%EB%8B%A8%EA%B3%84-REST-API-%EB%B0%8F-%EC%84%A4%EA%B3%84-%EA%B7%BC%EA%B1%B0-%EC%A0%95%EB%A6%AC)
+# REST API 및 설계 근거 정리
+[REST API 및 설계 근거 정리](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/2%EB%8B%A8%EA%B3%84-REST-API-%EB%B0%8F-%EC%84%A4%EA%B3%84-%EA%B7%BC%EA%B1%B0-%EC%A0%95%EB%A6%AC)
 
 # 전체 API 엔드포인트 목록
 
