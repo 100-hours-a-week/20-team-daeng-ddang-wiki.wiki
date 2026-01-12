@@ -1679,7 +1679,7 @@ AI가 선택·생성한 이미지의 presigned-key(URL) 만 저장
 
 **breed_id**
 
-- 설명 : 반려견 질병 테이블의 PK
+- 설명 : 반려견 종 테이블의 PK
 - 타입 : BIGINT
 - 제약 : NOT NULL PRIMARY KEY AUTO_INCREMENT
 
@@ -1687,7 +1687,7 @@ AI가 선택·생성한 이미지의 presigned-key(URL) 만 저장
 
 **name**
 
-- 설명 : 질병 이름
+- 설명 : 반려견 종 이름
 - 타입 : VARCHAR(50)
 - 제약 : NOT NULL
 
