@@ -429,50 +429,42 @@ fi
 ln -sfn "${NEW_VERSION_DIR}" "${CURRENT_LINK}"  # current 링크를 이번 릴리즈로 스왑
 echo "✨ Current 링크 교체: ${CURRENT_LINK} -> ${NEW_VERSION_DIR}"
 
-# 4. Caddy Reload
-echo "🔄 Caddy 설정을 리로드합니다..."        
-sudo caddy reload --config /etc/caddy/Caddyfile # 새 current 경로 반영위해 Caddy 설정 재로딩
-
-# 5. 헬스 체크
-echo "🏥 헬스 체크 시작..."                    
-
-HEALTH_CHECK_URL="http://localhost"             # 헬스체크 URL 변수 생성
-IS_HEALTHY=0                                    # 헬스 체크 성공 여부 플래그(0=실패, 1=성공)
-
-for i in {1..10}; do                             # 최대 10회 재시도
-  HTTP_CODE=$(curl -o /dev/null -s -w "%{http_code}\n" ${HEALTH_CHECK_URL}) # 응답 바디 버리고 상태코드만 출력
-  if [ "$HTTP_CODE" == "200" ]; then             # 200 OK면 성공으로 간주
-    echo "✅ 헬스 체크 성공! (Code: $HTTP_CODE)"     # 성공 로그
-    IS_HEALTHY=1                                 # 성공 플래그 세팅
-    break                                        # 루프 종료
-  else
-    echo "⚠️ 체크 실패 ($HTTP_CODE). 5초 대기... ($i/10)" # 실패 로그 + 재시도 안내
-    sleep 5                                      # 5초 대기 후 재시도
+# 4. Caddy 설정 사전 검증 
+echo "🔍 Caddy 설정 문법 검사..."
+if ! sudo caddy validate --config /etc/caddy/Caddyfile; then
+  echo "❌ Caddy 설정에 오류가 있습니다!"  
+  # 롤백 로직 실행 
+  if [ -L "${BACKUP_LINK}" ]; then
+     ln -sfn "$(readlink "${BACKUP_LINK}")" "${CURRENT_LINK}"
   fi
-done
-
-# 6. 실패 시 롤백 (Rollback)
-if [ "$IS_HEALTHY" -eq 0 ]; then                 # 끝까지 성공 못 하면(=0이면)
-  echo "🚨 배포 실패! 롤백을 진행합니다."           # 롤백 시작 로그
-  
-  if [ -L "${BACKUP_LINK}" ]; then               # backup 링크가 있으면
-    PREV_TARGET=$(readlink "${BACKUP_LINK}")     # backup이 가리키는(직전) 경로를 읽어옴
-    ln -sfn "${PREV_TARGET}" "${CURRENT_LINK}"   # current를 직전 버전으로 되돌림(링크 스왑)
-    echo "🔙 Current 링크 복구: ${PREV_TARGET}"    # 복구 로그
-    
-    sudo caddy reload --config /etc/caddy/Caddyfile # 롤백 반영을 위해 Caddy 재리로드
-    echo "🔄 Caddy 롤백 리로드 완료"               # 리로드 완료 로그
-    exit 1                                       # 배포 실패로 처리(워크플로우 실패)
-  else
-    echo "❌ 롤백할 백업본이 없습니다. 수동 확인이 필요합니다." # 첫 배포 등으로 백업이 없을 수 있음
-    exit 1                                       # 실패 처리
-  fi
-else
-  echo "🎉 배포 성공!"                            # 성공 로그
-  
-  # (선택 사항) 디스크 용량 관리를 위해 오래된 릴리즈 삭제 (최근 5개 유지)
-  cd ${RELEASES_DIR} && ls -t | tail -n +6 | xargs -I {} rm -rf {} # 최신 5개 제외하고 나머지 삭제
+  exit 1
 fi
+
+# 5. Caddy Reload
+echo "🔄 Caddy 리로드..."
+sudo caddy reload --config /etc/caddy/Caddyfile
+
+# 6. [간소화] 단순 접속 확인 (최대 3초, 1~2회만 시도)
+echo "🏥 배포 상태 확인..."
+
+# -f: 404/500 에러 시 실패로 간주
+if curl -f -s -o /dev/null --max-time 3 "http://localhost"; then
+  echo "✅ 배포 성공! (HTTP 200 OK)"
+  
+  # 구버전 정리
+  cd ${RELEASES_DIR} && ls -t | tail -n +6 | xargs -I {} rm -rf {}
+else
+  echo "🚨 접속 실패! (Caddy는 떴으나 파일을 못 찾거나 권한 문제)"
+  echo "🔙 롤백 진행..."
+  
+  # 롤백 진행
+  if [ -L "${BACKUP_LINK}" ]; then
+    ln -sfn "$(readlink "${BACKUP_LINK}")" "${CURRENT_LINK}"
+    sudo caddy reload --config /etc/caddy/Caddyfile
+  fi
+  exit 1
+fi
+
 ```
 
 - 프론트엔드는 정적 배포를 수행하기 때문에 문제가 발생한다면 롤백 스크립트를 실행해서 심볼릭 링크만 실행해서 current버전을 가리키던 심볼릭 링크를 backup으로만 바꿔주면 되기 때문에 웹서버 Caddy를 Reload만 해주면 되기 때문에 0~1초의 순간적인 다운타임이 발생할 것으로 예상됨
@@ -561,16 +553,10 @@ NEW_RELEASE_DIR="${RELEASES_DIR}/${GITHUB_SHA}"   # 이번 배포 릴리즈 폴�
 TEMP_JAR_DIR="/tmp/be-deploy-${GITHUB_SHA}"       # scp로 업로드된 임시 JAR 위치(/tmp 하위)
 UPSTREAM_CONF="/etc/caddy/conf.d/upstream.caddy"  # Caddy가 import 해서 reverse_proxy 대상 포트를 읽는 파일(가정)
 
-# === 1. 포트 확인 및 결정 ===
-# (주석) 여기서는 “현재 살아있는 포트”를 판별해, 반대편 포트로 새 버전을 띄우는 포트 스위칭 방식을 사용
-# (주의) 주석에는 3000이라 적혀 있지만 실제 코드는 8080/8081을 씀
-
+# 1. 포트 확인 및 결정
 IS_8080_ALIVE=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/api/health || echo "fail")
-# - curl로 8080 포트의 헬스 체크를 호출해서 HTTP 상태코드만 가져옴
-# - -s: silent(조용히), -o /dev/null: 바디 버림, -w: 상태코드만 출력
-# - curl 자체가 실패(연결 불가 등)하면 "fail"을 찍도록 처리(스크립트가 set -e로 죽지 않게)
 
-if [ "$IS_8080_ALIVE" == "200" ]; then            # 8080이 정상(200)이라면, 현재 트래픽은 8080이라고 판단
+if [ "$IS_8080_ALIVE" == "200" ]; then            # 8080이 정상(200)이라면
   TARGET_PORT=8081                                # 새 버전은 반대편인 8081에 띄움 (Green)
   CURRENT_PORT=8080                               # 현재 서비스 포트는 8080 (Blue)
 else                                              # 8080이 살아있지 않다면(혹은 200이 아니라면)
@@ -581,42 +567,31 @@ fi
 echo "🔵 현재 활성 포트: $CURRENT_PORT"            # 현재 트래픽을 받는 포트(추정)를 로그로 출력
 echo "🟢 배포 타겟 포트: $TARGET_PORT"             # 새 버전을 띄울 포트를 로그로 출력
 
-# === 2. 파일 준비 ===
-mkdir -p ${NEW_RELEASE_DIR}                       # 이번 릴리즈 디렉토리 생성(없으면 생성)
-mv ${TEMP_JAR_DIR}/*.jar ${NEW_RELEASE_DIR}/app.jar
-# - 임시 업로드 폴더에 있는 jar를 릴리즈 폴더로 이동
-# - 파일명을 app.jar로 고정하여 실행 커맨드를 단순화
-# - (주의) TEMP_JAR_DIR 아래에 jar가 없으면 mv가 실패할 수 있음
+# 2. 파일 준비
+mkdir -p ${NEW_RELEASE_DIR}                       # 이번 릴리즈 디렉토리 생성
+mv ${TEMP_JAR_DIR}/*.jar ${NEW_RELEASE_DIR}/app.jar # 임시 업로드 폴더에 있는 jar를 릴리즈 폴더로 이동
 
-# 기존에 해당 포트에서 돌고 있는 프로세스가 있다면 확실히 종료 (Zombie 방지)
+# 기존에 해당 포트에서 돌고 있는 프로세스가 있다면 종료 
 PID_TO_KILL=$(lsof -ti :${TARGET_PORT} || true)
-# - 타겟 포트(새 버전 띄울 포트)를 점유 중인 PID를 조회
-# - lsof -t: PID만 출력, -i :PORT: 해당 포트 사용 프로세스
-# - lsof가 결과가 없거나 실패해도 set -e로 죽지 않도록 || true 처리
 
 if [ -n "$PID_TO_KILL" ]; then                    # 포트 점유 PID가 존재하면(비어있지 않으면)
   echo "🧹 타겟 포트($TARGET_PORT)의 기존 프로세스 정리 (PID: $PID_TO_KILL)..."  # 정리 로그
   kill -9 $PID_TO_KILL || true                    # 강제 종료(SIGKILL). 실패해도 계속 진행
 fi
 
-# === 3. 새 애플리케이션 실행 ===
+# 3. 새 애플리케이션 실행
 echo "🚀 애플리케이션 시작 (Port: $TARGET_PORT)..." # 새 애플리케이션 기동 로그
 
 nohup java -jar -Dserver.port=${TARGET_PORT} \
   -Dspring.profiles.active=prod \
   ${NEW_RELEASE_DIR}/app.jar > ${NEW_RELEASE_DIR}/app.log 2>&1 &
-# - nohup: SSH 세션이 끊겨도 프로세스가 계속 돌도록 함
-# - java -jar: Spring Boot JAR 실행
-# - -Dserver.port=...: 서버 포트를 타겟 포트로 지정 (8080/8081 스위칭)
-# - -Dspring.profiles.active=prod: 프로덕션 프로필로 실행
-# - stdout/stderr를 app.log에 리다이렉트해서 로그를 릴리즈 폴더에 저장
-# - &: 백그라운드 실행
+
 
 NEW_PID=$!                                        # 방금 백그라운드로 띄운 프로세스의 PID 저장
 echo "📝 새 프로세스 PID: $NEW_PID"                # 새 프로세스 PID 로그 출력
 
-# === 4. 헬스 체크 (Wait for Boot) ===
-echo "🏥 헬스 체크 시작..."                       # 헬스 체크 시작 로그
+# 4. 헬스 체크
+echo "🏥 헬스 체크 시작..."                       
 HEALTH_CHECK_URL="http://localhost:${TARGET_PORT}/api/health" # 타겟 포트로 헬스 체크 엔드포인트 호출
 IS_HEALTHY=0                                      # 헬스 성공 여부 플래그(0=실패, 1=성공)
 
@@ -635,21 +610,16 @@ for i in {1..10}; do                               # 최대 10번 시도
   fi
 done
 
-# === 5. 결과 처리 및 트래픽 전환 ===
-if [ "$IS_HEALTHY" -eq 1 ]; then                   # 헬스 체크 성공 시에만 트래픽 전환을 수행
+# 5. 결과 처리 및 트래픽 전환 
+if [ "$IS_HEALTHY" -eq 1 ]; then                   # 헬스 체크 성공 
     echo "🔄 Caddy 연결 변경 중 (Port: $TARGET_PORT)..." # 프록시 대상 변경 로그
     
     echo "reverse_proxy localhost:${TARGET_PORT}" | tee ${UPSTREAM_CONF}
-    # - upstream.caddy 파일 내용을 “reverse_proxy localhost:<타겟포트>” 한 줄로 덮어씀
-    # - (중요) /etc/caddy/... 권한이 root인 경우가 많아서 여기서 Permission denied가 날 수 있음
-    # - 그런 경우: echo ... | sudo tee ${UPSTREAM_CONF} >/dev/null 로 바꾸는 게 안전
 
-    if sudo caddy reload --config /etc/caddy/Caddyfile; then
-        # - Caddy 설정 리로드로, reverse_proxy 대상이 새 포트로 바뀐 것을 반영
-        # - 성공하면 트래픽이 TARGET_PORT로 이동했다고 볼 수 있음(설정이 정상이라면)
+    if sudo caddy reload --config /etc/caddy/Caddyfile; the
         echo "🎉 배포 성공 및 트래픽 전환 완료."       # 성공 로그
         
-        # === 6. 구버전 종료 ===
+        # 6. 구버전 종료
         OLD_PID=$(lsof -ti :${CURRENT_PORT} || true) # 기존 포트를 점유 중인 프로세스 PID 찾기
         if [ -n "$OLD_PID" ]; then                   # 구버전 PID가 존재하면
             echo "🛑 구버전 프로세스 종료 (Port: $CURRENT_PORT, PID: $OLD_PID)..." # 종료 로그
@@ -664,23 +634,19 @@ if [ "$IS_HEALTHY" -eq 1 ]; then                   # 헬스 체크 성공 시에
         # - upstream.caddy를 기존 포트로 되돌림(롤백)
         # - (여기도 권한 문제 가능. sudo tee 권장)
 
-        sudo caddy reload --config /etc/caddy/Caddyfile # 롤백 설정 반영을 위해 리로드
-        kill -9 $NEW_PID                                # 새로 띄운 프로세스 강제 종료
-        exit 1                                          # 배포 실패로 처리(워크플로우 실패)
+        sudo caddy reload --config /etc/caddy/Caddyfile 
+        kill -9 $NEW_PID                                
+        exit 1                                         
     fi
 else
-    echo "❌ 헬스 체크 실패. 배포를 중단하고 새 프로세스를 종료합니다." # 헬스 실패 로그
+    echo "❌ 헬스 체크 실패. 배포를 중단하고 새 프로세스를 종료합니다." 
     kill -9 $NEW_PID                                     # 새 프로세스 강제 종료(실패 버전 정리)
     exit 1                                               # 배포 실패로 처리
 fi
 
-# (선택) 오래된 릴리즈 폴더 정리
+# 오래된 릴리즈 폴더 정리 최근 5개는 남겨둠
 cd ${RELEASES_DIR} && ls -t | tail -n +6 | xargs -I {} rm -rf {}
-# - releases 디렉토리로 이동
-# - ls -t: 최신 수정시간 순으로 정렬
-# - tail -n +6: 6번째부터 끝까지(=최근 5개 제외한 나머지)
-# - xargs rm -rf: 오래된 릴리즈 폴더 삭제
-# - (주의) 삭제할 게 없을 때 xargs 동작이 애매할 수 있어 xargs -r 옵션을 권장yaml
+
 
 ```
 
@@ -768,35 +734,34 @@ flowchart TD
 set -e  # 중간에 하나라도 실패(리턴코드 != 0)하면 즉시 종료해서 실패를 빠르게 감지
 
 # === 설정 ===
-DEPLOY_ROOT="/opt/daeng-map/ai"                       # AI 서버 코드가 배포될 실제 디렉토리(소스가 풀릴 위치)
-TEMP_ZIP="/tmp/ai-deploy-${GITHUB_SHA}/dist/ai-source.zip" # EC2로 전송된 zip 파일의 경로(전송 경로 구조를 가정)
+DEPLOY_ROOT="/opt/daeng-map/ai"                       # AI 서버 코드가 배포될 실제 디렉토리
+TEMP_ZIP="/tmp/ai-deploy-${GITHUB_SHA}/dist/ai-source.zip" # EC2로 전송된 zip 파일의 경로
 
 VENV_PATH="${DEPLOY_ROOT}/venv"                       # 서버에 생성/유지할 Python 가상환경 경로(배포마다 재사용)
 
 echo "🚀 AI 서버 배포 시작..."                         # 배포 시작 로그
 
 # 1. 폴더 준비 및 소스코드 압축 해제
-mkdir -p ${DEPLOY_ROOT}                               # 배포 루트 폴더가 없으면 생성(-p: 이미 있으면 넘어감)
+mkdir -p ${DEPLOY_ROOT}                               # 배포 루트 폴더가 없으면 생성
 
 # (선택) 기존 코드 백업이 필요하면 여기서 cp/rsync로 백업 가능
 # 여기서는 zip을 풀어서 DEPLOY_ROOT에 덮어쓰는 방식으로 진행
 
-unzip -o ${TEMP_ZIP} -d ${DEPLOY_ROOT}                # zip 파일을 DEPLOY_ROOT로 압축 해제(-o: 기존 파일이 있어도 덮어쓰기)
-rm -rf "/tmp/ai-deploy-${GITHUB_SHA}"                 # 임시 업로드 디렉토리 정리(디스크 공간 회수)
+unzip -o ${TEMP_ZIP} -d ${DEPLOY_ROOT}                # zip 파일을 DEPLOY_ROOT로 압축 해제
+rm -rf "/tmp/ai-deploy-${GITHUB_SHA}"                 # 임시 업로드 디렉토리 정리
 
 # 2. 의존성 설치 (requirements.txt 변경 시 반영)
 echo "📦 의존성 설치 중..."                            # 의존성 설치 시작 로그
 
-if [ ! -d "${VENV_PATH}" ]; then                      # 가상환경 폴더가 없으면(첫 배포/초기 세팅)
+if [ ! -d "${VENV_PATH}" ]; then                      # 가상환경 폴더가 없으면
   python3 -m venv ${VENV_PATH}                        # python venv 생성
 fi
 
-source ${VENV_PATH}/bin/activate                      # 가상환경 활성화(이후 pip는 venv에 설치됨)
-
-pip install --upgrade pip                             # pip 최신으로 업그레이드(패키지 설치 안정성 개선 목적)
+source ${VENV_PATH}/bin/activate                      # 가상환경 활성화
+pip install --upgrade pip                             # pip 최신으로 업그레이드
 
 if [ -f "${DEPLOY_ROOT}/requirements.txt" ]; then     # requirements.txt가 존재하면
-    pip install -r ${DEPLOY_ROOT}/requirements.txt    # 요구 패키지 설치/업데이트(변경 사항 반영)
+    pip install -r ${DEPLOY_ROOT}/requirements.txt    # 요구 패키지 설치/업데이트
 fi
 
 # 3. 기존 애플리케이션 종료 (Port 기반)
@@ -807,18 +772,18 @@ PID=$(lsof -t -i:${APP_PORT} || true)                 # APP_PORT를 점유 중�
 # - -i:PORT: 해당 포트를 사용하는 프로세스 검색
 # - || true: 프로세스가 없거나 lsof가 실패해도(set -e로) 스크립트가 죽지 않게 처리
 
-if [ -n "$PID" ]; then                                # PID가 비어있지 않으면(=실행 중 프로세스가 있으면)
+if [ -n "$PID" ]; then                                # PID가 비어있지 않으면
   echo " - Found PID: $PID. Killing..."               # 어떤 PID를 종료할지 출력
-  kill -15 $PID                                       # SIGTERM으로 정상 종료(Graceful shutdown) 시도
+  kill -15 $PID                                       # SIGTERM으로 정상 종료시도
 
   sleep 5                                             # 종료될 시간을 조금 대기(5초)
 
-  if kill -0 $PID 2>/dev/null; then                   # 아직 프로세스가 살아있는지 확인(kill -0: 신호 안 보내고 존재 여부만 체크)
+  if kill -0 $PID 2>/dev/null; then                   # 아직 프로세스가 살아있는지 확인
     echo " - Force killing PID: $PID"                 # 아직 살아있으면 강제 종료 안내
-    kill -9 $PID                                      # SIGKILL로 강제 종료(즉시 종료)
+    kill -9 $PID                                      # SIGKILL로 강제 종료
   fi
 else
-  echo " - 실행 중인 프로세스가 없습니다."             # 기존 프로세스가 없으면 그냥 넘어감(첫 배포 등)
+  echo " - 실행 중인 프로세스가 없습니다."             # 기존 프로세스가 없으면 그냥 넘어감
 fi
 
 # 4. 새 애플리케이션 실행
@@ -826,21 +791,15 @@ echo "🔥 새 애플리케이션 실행 중..."                   # 새 서버 
 cd ${DEPLOY_ROOT}                                     # 실행 위치를 배포 루트로 이동(코드 기준 상대경로 문제 방지)
 
 nohup uvicorn main:app --host 0.0.0.0 --port ${APP_PORT} > app.log 2>&1 &
-# - nohup: SSH 세션 종료 후에도 프로세스가 계속 실행되도록 함
-# - uvicorn main:app: FastAPI 앱(main.py의 app 객체)을 실행
-# - --host 0.0.0.0: 외부에서도 접속 가능하도록 바인딩
-# - --port APP_PORT: 지정 포트로 실행
-# - > app.log 2>&1: 표준 출력/에러를 app.log로 저장
-# - &: 백그라운드 실행
 
 sleep 3                                               # 프로세스가 뜰 시간을 짧게 대기(너무 짧으면 느린 부팅에서 실패로 오판 가능)
 NEW_PID=$(lsof -t -i:${APP_PORT})                      # 해당 포트를 점유한 프로세스 PID 확인(새로 뜬 프로세스가 있는지 체크)
 
 if [ -n "$NEW_PID" ]; then                             # 새 PID가 있으면 정상 기동으로 판단
-  echo "✅ 배포 성공! (PID: $NEW_PID, Port: ${APP_PORT})" # 성공 로그 출력
+  echo "✅ 배포 성공! (PID: $NEW_PID, Port: ${APP_PORT})" 
 else
-  echo "❌ 배포 실패: 프로세스가 실행되지 않았습니다. 로그를 확인하세요." # 실패 로그
-  tail -n 20 app.log                                   # app.log 마지막 20줄 출력(원인 파악 도움)
+  echo "❌ 배포 실패: 프로세스가 실행되지 않았습니다. 로그를 확인하세요." 
+  tail -n 20 app.log                                
   exit 1                                               # 워크플로우 실패 처리
 fi
 ```
