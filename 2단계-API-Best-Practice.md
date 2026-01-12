@@ -42,7 +42,7 @@
     - 동일 요청을 여러 번 수행해도 최종 상태는 동일
 
 > 이번 프로젝트에서는 "전체 리소스를 덮어쓰는 수정"하는 경우가 없어 설계에서 사용되지는 않았습니다.
-> 
+>
 
 ---
 
@@ -97,11 +97,11 @@
 
 ---
 
-## 3. Request / Response 설계 기준
+## 3. 요청/응답 공통 설계 기준
 
 ### 3.1 Request Body
 
-- 생성 및 수정 요청에 필요한 **데이터만 전달**
+- 생성 및 수정 요청에 필요한 **필수 데이터만 전달**
 - 인증 정보는 Header(JWT, Bearer)로 처리
 
 ```json
@@ -111,19 +111,57 @@
 }
 ```
 
-### 3.2 Response 공통 구조
+### 3.2 공통 성공 응답 구조
 
-모든 API는 일관된 응답 구조를 사용합니다.
+- 모든 API는 `message` + `data` 2중 구조를 유지
+- 응답 데이터가 없을 경우 `data`는 `null`
+- 클라이언트는 message로 사용자 안내, data로 화면 갱신에 활용
 
 ```json
 {
-  "message": "요청 처리 결과에 대한 설명 메시지",
-  "data": { }
+  "message": "로그인에 성공했습니다.",
+  "data": {
+    "accessToken": "jwt access token",
+    "isNewUser": true,
+    "user": {
+      "userId": 1
+    }
+  }
 }
 ```
 
-- message: 요청 처리 결과에 대한 설명 메시지
-- data: 실제 응답 데이터 (없을 경우 null)
+### 3.3 공통 오류 응답 구조
+
+- HTTP Status Code는 프로토콜 레벨 의미 전달
+- `errorCode`는 비즈니스/도메인 레벨 의미 전달
+- 오류 응답의 `data`는 항상 `null`로 고정
+
+```json
+{
+  "message": "인증 코드 형식이 올바르지 않거나 존재하지 않습니다.",
+  "data": null,
+  "errorCode": "AUTHORIZATION_CODE_INVALID_FORMAT"
+}
+```
+
+### 3.4 ErrorCode 도입 배경
+
+HTTP Status Code만으로는 비즈니스 오류의 세부 맥락을 표현하기 어렵다.  
+예를 들어 동일한 401 Unauthorized 상태라도
+
+- 로그인 필요
+- 리프레시 토큰 만료
+- 토큰 불일치
+
+처럼 후속 처리 방식이 전혀 다를 수 있다.  
+ErrorCode를 도입함으로써 도메인 단위의 오류를 명확히 구분하고, 프론트엔드 분기, 서버 로그 추적, 운영 대응을 단순화한다.
+
+### 3.5 설계 요약
+
+- 성공 응답은 `message` + `data` 중심
+- 오류 응답은 `message` + `errorCode` + 고정값 `data: null`
+- HTTP Status Code는 전송/프로토콜 레벨,
+- ErrorCode는 비즈니스/도메인 레벨 의미를 담당
 
 ## 4. HTTP Status Code 설계 기준
 
@@ -149,87 +187,11 @@ HTTP 상태 코드를 **의미에 맞게 명확히 구분하여 사용**하는 �
 
 ---
 
-## 5. Response 설계
+## 5. 에러코드 설계
 
-본 프로젝트의 API 응답은 성공 응답과 에러 응답을 구분해 두가지 방식으로 표현한다.
+### Error Code 정의 표
 
----
-
-### 5.1 공통 성공 응답 설계
-
-성공 응답은 기존 구조를 유지한다.
-
-- 요청 처리 결과에 대한 설명 메시지를 message 필드로 전달
-- 실제 응답 데이터는 data 필드에 포함
-- 응답 데이터가 없는 경우 data는 null로 처리
-
-성공 응답은 사용자에게 결과를 안내하거나 프론트엔드 화면 갱신을 위한 데이터 전달 용도로 사용된다.
-
-```json
-{
-  "message": "로그인에 성공했습니다.",
-  "data": {
-    "accessToken": "jwt access token",
-    "isNewUser": true,
-    "user": {
-      "userId": 1
-    }
-  }
-}
-```
-
----
-
-### 5.2 공통 에러 응답 설계
-
-에러 응답은 HTTP Status Code와 함께 ErrorCode와 사용자 메시지를 포함하여 전달한다.
-
-에러 응답의 목적은 다음과 같다.
-
-- 사용자에게 명확한 실패 사유 전달
-- 프론트엔드에서 에러 유형별 분기 처리 지원
-- 서버 로그 및 디버깅 시 오류 원인 추적 용이
-
-에러 응답에서는 data 필드는 항상 null로 유지하여 성공 응답과의 구조적 일관성을 유지한다.
-
-```json
-{
-  "message": "인증 코드 형식이 올바르지 않거나 존재하지 않습니다.",
-  "data": null,
-  "errorCode": "AUTHORIZATION_CODE_INVALID_FORMAT"
-}
-```
-
----
-
-### 5.3 ErrorCode를 도입한 이유
-
-HTTP Status Code만으로는 비즈니스 오류의 세부 맥락을 표현하기 어렵다.
-
-예를 들어 동일한 401 Unauthorized 상태라도
-
-- 로그인 필요
-- 리프레시 토큰 만료
-- 토큰 불일치
-
-와 같이 처리 방식이 서로 다를 수 있다.
-
-이를 해결하기 위해 ErrorCode를 도입하여 도메인 단위의 오류를 명확히 구분한다.
-
----
-
-### 5.4 Response 설계 요약
-
-- 성공 응답은 message와 data 중심으로 설계
-- 에러 응답은 message, data, errorCode로 구성
-- HTTP Status Code는 전송 및 프로토콜 레벨의 의미를 담당
-- ErrorCode는 비즈니스 및 도메인 레벨의 의미를 담당
-
-## 6. 에러코드 설계
-
-## Error Code 정의 표
-
-### 6.1 공통 / 시스템 오류
+### 5.1 공통 / 시스템 오류
 
 | HTTP Status | ErrorCode | Message |
 | --- | --- | --- |
@@ -241,7 +203,7 @@ HTTP Status Code만으로는 비즈니스 오류의 세부 맥락을 표현하�
 
 ---
 
-### 6.2 인증 / 인가 관련 오류
+### 5.2 인증 / 인가 관련 오류
 
 | HTTP Status | ErrorCode | Message |
 | --- | --- | --- |
@@ -250,7 +212,7 @@ HTTP Status Code만으로는 비즈니스 오류의 세부 맥락을 표현하�
 
 ---
 
-### 6.3 OAuth / 토큰 관련 오류
+### 5.3 OAuth / 토큰 관련 오류
 
 | HTTP Status | ErrorCode | Message |
 | --- | --- | --- |
@@ -264,7 +226,7 @@ HTTP Status Code만으로는 비즈니스 오류의 세부 맥락을 표현하�
 
 ---
 
-### 6.4 요청 형식 / 검증 오류 (Validation)
+### 5.4 요청 형식 / 검증 오류 (Validation)
 
 | HTTP Status | ErrorCode | Message |
 | --- | --- | --- |
@@ -278,7 +240,7 @@ HTTP Status Code만으로는 비즈니스 오류의 세부 맥락을 표현하�
 
 ---
 
-### 6.5 사용자 / 강아지 도메인 검증 오류
+### 5.5 사용자 / 강아지 도메인 검증 오류
 
 | HTTP Status | ErrorCode | Message |
 | --- | --- | --- |
@@ -292,7 +254,7 @@ HTTP Status Code만으로는 비즈니스 오류의 세부 맥락을 표현하�
 
 ---
 
-### 6.6 지역 / 리소스 조회 오류
+### 5.6 지역 / 리소스 조회 오류
 
 | HTTP Status | ErrorCode | Message |
 | --- | --- | --- |
@@ -302,7 +264,7 @@ HTTP Status Code만으로는 비즈니스 오류의 세부 맥락을 표현하�
 
 ---
 
-### 6.7 파일 / 미디어 업로드 오류
+### 5.7 파일 / 미디어 업로드 오류
 
 | HTTP Status | ErrorCode | Message |
 | --- | --- | --- |
@@ -317,7 +279,7 @@ HTTP Status Code만으로는 비즈니스 오류의 세부 맥락을 표현하�
 
 ---
 
-### 6.8 AI / 분석 도메인 오류
+### 5.8 AI / 분석 도메인 오류
 
 | HTTP Status | ErrorCode | Message |
 | --- | --- | --- |
@@ -330,7 +292,7 @@ HTTP Status Code만으로는 비즈니스 오류의 세부 맥락을 표현하�
 
 ---
 
-### 6.9 산책 / 세션 상태 오류
+### 5.9 산책 / 세션 상태 오류
 
 | HTTP Status | ErrorCode | Message |
 | --- | --- | --- |
@@ -338,7 +300,7 @@ HTTP Status Code만으로는 비즈니스 오류의 세부 맥락을 표현하�
 | 409 | WALK_ALREADY_ENDED | 이미 종료된 산책입니다. |
 | 409 | SESSION_EXPIRED | 종료된 세션입니다. |
 
-## 7. 비동기 처리(Job) 설계
+## 6. 비동기 처리(Job) 설계
 
 본 프로젝트에서는 **AI 분석 계열 기능**을 중심으로 비동기 처리 구조(Job 기반)를 도입 예정
 
@@ -358,7 +320,7 @@ HTTP Status Code만으로는 비즈니스 오류의 세부 맥락을 표현하�
 
 ---
 
-### 7.1 비동기 처리 공통 흐름
+### 6.1 비동기 처리 공통 흐름
 
 1. 클라이언트가 분석 요청 API 호출
 2. 서버는 Job 리소스 생성
@@ -373,7 +335,7 @@ Client → Job 상태 조회
 Client → 결과 조회 API
 ```
 
-### 7.2 Job 상태 정의
+### 6.2 Job 상태 정의
 
 | 상태 | 설명 |
 | --- | --- |
@@ -382,11 +344,11 @@ Client → 결과 조회 API
 | SUCCEEDED | 분석 완료 |
 | FAILED | 분석 실패 |
 
-## 8. REST API와 WebSocket 역할 분리
+## 7. REST API와 WebSocket 역할 분리
 
 본 프로젝트는 **REST API와 WebSocket의 역할을 분리**하여 설계
 
-### 8.1 REST API의 역할
+### 7.1 REST API의 역할
 
 REST API는 **상태를 저장하고 조회하는 용도**로 사용
 
@@ -400,7 +362,7 @@ REST API는 **항상 현재 상태를 표현하는 리소스 조회**에 집중
 
 ---
 
-### 8.2 WebSocket의 역할
+### 7.2 WebSocket의 역할
 
 WebSocket은 산책 중 **실시간** 상호작용이 필요한 기능에만 사용
 
@@ -411,7 +373,7 @@ WebSocket은 산책 중 **실시간** 상호작용이 필요한 기능에만 사
 
 ---
 
-### 8.3 REST + WebSocket 분리 설계
+### 7.3 REST + WebSocket 분리 설계
 
 | 구분 | REST API | WebSocket |
 | --- | --- | --- |
@@ -422,7 +384,7 @@ WebSocket은 산책 중 **실시간** 상호작용이 필요한 기능에만 사
 
 ---
 
-## 9. WebSocket 메시지 설계 원칙
+## 8. WebSocket 메시지 설계 원칙
 
 WebSocket 메시지는 **이벤트 타입 기반 구조**로 통일하였다.
 
@@ -437,13 +399,13 @@ WebSocket 메시지는 **이벤트 타입 기반 구조**로 통일하였다.
 }
 ```
 
-### 9.1 설계 이유
+### 8.1 설계 이유
 
 - 프론트엔드에서 type 기준으로 명확한 분기 처리 가능
 - 이벤트 추가 시 기존 구조 변경 최소화
 - REST API 응답 포맷과 충돌 방지
 
-### 9.2 주요 WebSocket 이벤트 타입 정의
+### 8.2 주요 WebSocket 이벤트 타입 정의
 
 본 프로젝트의 WebSocket 통신은 **이벤트 타입 기반 메시지 구조**를 사용한다.
 
@@ -477,13 +439,21 @@ WebSocket 메시지는 **이벤트 타입 기반 구조**로 통일하였다.
 
 ```
 
-## 10. 땅따먹기(WebSocket) 설계
+## 9. 땅따먹기(WebSocket) 설계
 
-땅따먹기 기능은 산책 중 사용자 간 상호작용이 즉각적으로 발생하는 도메인이므로, **WebSocket 기반 실시간 이벤트 처리 구조**로 설계
+땅따먹기 기능은 산책 중 사용자 간 상호작용이 즉각적으로 발생하는 도메인이므로, **WebSocket 기반 실시간 이벤트 처리 구조**로 설계한다.
 
 ---
 
-### 10.2 기본 설계 개념
+### 9.1 기능 개요
+
+- 산책 중 사용자의 위치를 기반으로 블록 점유/탈취가 즉시 반영되어야 함
+- 동일 산책 세션 내 여러 기기에서 접속할 수 있으므로 walkId 단위 세션 관리가 필요
+- 위치 정보 외에는 서버가 모든 판정을 담당하여 치팅 가능성을 차단
+
+---
+
+### 9.2 기본 설계 개념
 
 - WebSocket 연결은 **산책 단위(walkId)** 로 관리
 - 클라이언트는 위치만 전송
@@ -492,7 +462,7 @@ WebSocket 메시지는 **이벤트 타입 기반 구조**로 통일하였다.
 
 ---
 
-### 10.3 WebSocket 연결 흐름
+### 9.3 WebSocket 연결 흐름
 
 1. 사용자가 산책 시작
 2. 클라이언트가 `/ws/walks?walkId={walkId}` 로 WebSocket 연결
@@ -502,21 +472,20 @@ WebSocket 메시지는 **이벤트 타입 기반 구조**로 통일하였다.
 
 ---
 
-### 10.4 WebSocket 메시지 공통 구조
+### 9.4 이벤트 데이터 적용 방식
 
-```json
-{
-  "type": "EVENT_TYPE",
-  "data": { }
-}
-```
+8장에서 정의한 `type-data` 공통 Envelope을 그대로 사용하되, 각 이벤트별 데이터 필드를 아래와 같이 고정한다.
 
-- type: 이벤트 종류 구분
-- data: 이벤트별 실제 데이터
+- `LOCATION_UPDATE`: `lat`, `lng`, `accuracy`, `reportedAt`
+- `BLOCK_OCCUPIED`: `blockId`, `dogId`, `occupiedAt`, `scoreDelta`
+- `BLOCK_TAKEN`: `blockId`, `previousOwnerDogId`, `takenAt`
+- `BLOCKS_SYNC`: `blocks[]` (블록 ID, 소유자, 점유 시각)
+
+데이터 계약을 명확히 함으로써 실시간 이벤트가 REST 리소스(산책, 블록)와 자연스럽게 동기화된다.
 
 ---
 
-## 11. 페이지네이션 설계
+## 10. 페이지네이션 설계
 
 본 프로젝트에서는 모든 목록 API에 동일한 페이지네이션 방식을 적용하지 않고,
 
@@ -528,7 +497,7 @@ WebSocket 메시지는 **이벤트 타입 기반 구조**로 통일하였다.
 
 ---
 
-### 11.1 Offset Pagination 적용 영역
+### 10.1 Offset Pagination 적용 영역
 
 다음과 같은 도메인에는 **Offset Pagination**을 적용한다.
 
@@ -544,7 +513,7 @@ WebSocket 메시지는 **이벤트 타입 기반 구조**로 통일하였다.
 
 ---
 
-### 11.2 Cursor Pagination 적용 영역 (랭킹 스크롤 전용)
+### 10.2 Cursor Pagination 적용 영역 (랭킹 스크롤 전용)
 
 랭킹 도메인은 다음과 같은 특성을 가진다.
 
@@ -562,7 +531,7 @@ WebSocket 메시지는 **이벤트 타입 기반 구조**로 통일하였다.
 
 ---
 
-### 11.3 Cursor Pagination 설계 개념
+### 10.3 Cursor Pagination 설계 개념
 
 - 클라이언트는 마지막으로 조회한 데이터의 기준값(cursor)을 서버에 전달
 - 서버는 해당 cursor 이후의 데이터만 조회하여 반환
@@ -571,7 +540,7 @@ WebSocket 메시지는 **이벤트 타입 기반 구조**로 통일하였다.
 
 ---
 
-### 11.4 Cursor Pagination 선택 이유
+### 10.4 Cursor Pagination 선택 이유
 
 - Offset Pagination 대비 **대용량 데이터 조회 성능이 안정적**
 - 페이지 이동이 아닌 **연속 스크롤 UX에 적합**
@@ -580,7 +549,7 @@ WebSocket 메시지는 **이벤트 타입 기반 구조**로 통일하였다.
 
 ---
 
-### 11.5 Cursor Pagination의 제약 사항
+### 10.5 Cursor Pagination의 제약 사항
 
 - 특정 페이지로의 직접 이동이 어려움
 - 정렬 기준 변경 시 cursor 재설계 필요
@@ -588,7 +557,7 @@ WebSocket 메시지는 **이벤트 타입 기반 구조**로 통일하였다.
 
 ---
 
-### 11.6 Pagination 비교
+### 10.6 Pagination 비교
 
 | 항목 | Offset Pagination | Cursor Pagination |
 | --- | --- | --- |
@@ -612,17 +581,68 @@ WebSocket 메시지는 **이벤트 타입 기반 구조**로 통일하였다.
     - 데이터 규모가 커질 가능성이 높은 도메인에 적합
     - 무한 스크롤 UX와 자연스럽게 결합 가능
 
-### 11.7 설계 요약
+### 10.7 설계 요약
 
 - 페이지네이션 방식은 **기술적 일관성보다 사용자 경험과 데이터 특성**을 우선하여 선택
 - 랭킹 도메인은 **Cursor Pagination 단일 전략** 적용
 - 기록/캘린더 도메인은 **Offset Pagination 유지**
 
+## 11. API 버저닝 설계
+
+본 프로젝트는 **API 변경으로 인한 기존 클라이언트 영향 최소화**와  
+**장기적인 유지보수 및 확장성 확보**를 위해 명시적인 API 버저닝 전략을 적용한다.
+
+---
+
+### 11.1 버저닝 도입 이유
+
+서비스가 확장되면서 다음과 같은 변경이 발생할 수 있다.
+
+- 응답 구조 변경
+- 비즈니스 규칙 수정
+- 신규 기능 추가로 인한 API 의미 변화
+
+이러한 변경이 기존 클라이언트에 영향을 주지 않도록  
+**API 버전을 분리하여 관리**하는 것이 필요하다고 판단하였다.
+
+---
+
+### 11.2 버저닝 방식
+
+본 프로젝트는 **URL Path 기반 버저닝**을 사용한다.
+
+예시
+- `/api/v1/walks`
+- `/api/v2/walks`
+- `/api/v3/rankings`
+
+URL 기반 버저닝은  
+API 구조를 직관적으로 표현할 수 있고,  
+문서화·디버깅·운영 측면에서 관리가 용이하다는 장점이 있다.
+
+---
+
+### 11.3 버전 관리 원칙
+
+- **하위 호환이 깨지는 변경(Breaking Change)** 이 발생할 경우에만 버전 증가
+- 성능 개선, 내부 로직 변경, 필드 추가 등은 기존 버전 유지
+- 구버전 API는 일정 기간 유지 후 점진적으로 제거
+
+---
+
+### 11.4 설계 요약
+
+- API는 URL Path 기반으로 버저닝
+- 버전 증가는 최소화하여 관리 비용 절감
+- 클라이언트 안정성을 최우선으로 고려한 설계
+
+
+
 ## 12. 참고 자료 (Reference)
 
 - REST API 설계 모범 사례 – Microsoft Learn
-https://learn.microsoft.com/ko-kr/azure/architecture/best-practices/api-design
+  https://learn.microsoft.com/ko-kr/azure/architecture/best-practices/api-design
 - HTTP 상태 코드 정의 – MDN Web Docs
-https://developer.mozilla.org/ko/docs/Web/HTTP/Status
+  https://developer.mozilla.org/ko/docs/Web/HTTP/Status
 - WebSocket 개요 – MDN Web Docs
-https://developer.mozilla.org/ko/docs/Web/API/WebSockets_API
+  https://developer.mozilla.org/ko/docs/Web/API/WebSockets_API
