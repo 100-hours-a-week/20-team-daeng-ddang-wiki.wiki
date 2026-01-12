@@ -235,8 +235,8 @@ CD 도구를 선택했던 우선순위는 다음과 같음
     - Kubernetes 연계 기능이 풍부함
 - 단점
     - GitHub를 이미 사용 중인 경우 이중 관리 필요
-		    - GitLab은 Repo 플랫폼 자체가 통합된 서비스므로 GitHub 코드를 GitLab으로 복제해 코드 이중 관리 필요
-		    - 혹은 GitHub에 억지로 GitLab CI/CD 연결함으로써 복잡하게 운영해야 함
+       - GitLab은 Repo 플랫폼 자체가 통합된 서비스므로 GitHub 코드를 GitLab으로 복제해 코드 이중 관리 필요
+       - 혹은 GitHub에 억지로 GitLab CI/CD 연결함으로써 복잡하게 운영해야 함
     - Cloud runner 및 Kubernetes runner 사용 시 비용 발생
 
 <br>
