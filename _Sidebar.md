@@ -15,7 +15,7 @@
 ### [Backend](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/%F0%9F%96%A5%EF%B8%8F-Backend-Wiki)
 - [Backend ‐ ERD 설계](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/1%EB%8B%A8%EA%B3%84-ERD-%EC%84%A4%EA%B3%84)
 - [Backend - API 설계](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/2%EB%8B%A8%EA%B3%84-API-%EC%84%A4%EA%B3%84)
-- [Backend - API Best Practice](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/2단계-API-Best-Practice)
+- [Backend - REST API 및 설계 근거 정리](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/2단계-API-Best-Practice)
 - [Backend - 기술 스택 선정]()
 - [Backend - 도메인 테크 스펙]()
 - [Backend - 인증/인가 흐름]()
