@@ -1,4 +1,4 @@
-# REST API 설계 근거 및 Best Practice 정리
+# REST API 및 설계 근거 정리
 
 ## 1. HTTP Method 설계 기준
 
@@ -393,7 +393,7 @@ WebSocket 메시지는 **이벤트 타입 기반 구조**로 통일하였다.
 - REST API: 상태 저장 및 조회 중심
 - WebSocket: 산책 중 실시간 이벤트 처리
 
-## 12. 참고 자료 (Reference)
+## 11. 참고 자료 (Reference)
 
 - REST API 설계 모범 사례 – Microsoft Learn
 https://learn.microsoft.com/ko-kr/azure/architecture/best-practices/api-design
