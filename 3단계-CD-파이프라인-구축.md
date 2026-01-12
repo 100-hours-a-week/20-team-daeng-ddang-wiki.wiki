@@ -13,7 +13,7 @@
 
 1. 서비스 가용성 및 사용자 경험 저하
 
-- 단일 인스턴스 환경에서 직접 애플리케이션을 교체하는 방식은 배포 시마다 10~20분의 다운타임이 발생하고 이는 사용자 경험을 저하시키고 서비스 이탈을 초래하며 전반적인 신뢰도를 저하시킴
+- 단일 인스턴스 환경에서 직접 애플리케이션을 배포하는 방식은 10~20분의 다운타임이 발생하고 이는 사용자 경험을 저하시키고 서비스 이탈을 초래하며 전반적인 신뢰도를 저하시킴
 
 - 운영 장애 시 자동화된 롤백 수단이 없어, 담당자가 수동으로 이전 버전을 찾아 재배포해야함 이 과정에서 발생하는 대응 지연은 서비스 가용성에 부정적인 영향을 미칩니다.
 
@@ -315,14 +315,13 @@ CD 도구를 선택하는 우선순위는 다음과 같음
 #### Continuous Deployment
 
 - 코드 변경 사항이 자동으로 빌드된 후 테스트를 거쳐 실제로 배포까지 수행하는 방식으로 사람의 개입을 최소화 할 수 있음
-### CD 도입 과정에서의 변화
 
 ##### 적합한 환경
 - 검증만 되면 즉시 고객에게 가치를 전달하는 서비스에 적합
 - 스타트업이나 초기 프로젝트처럼 빠른 시장 검증을 확인하고, 배포주기를 단축하여 경쟁 우위를 점해야 하는 환경에 적합
 - MSA와 같이 여러개의 서비스로 쪼개진 환경에서 서비스를 수동으로 배포하는 상황
 
-#### 결론 - CD 적용범위
+#### CD 범위 선택
 
 - 댕동여지도는 현재 서비스 초기 상황으로 빠르게 서비스를 개발하고 배포해야함, 이를 통해서 빠르게 시장에서의 수요성을 검증하고 배포주기를 단축해서 사용자들에게 다양한 경험을 제공하는 것이 중요하다고 판단되므로 Continuous Deployent를 사용하기로 결정함
 - 기존 수동 배포 방식에서는 주2번 새벽시간에 배포를 해야하므로 DevOps 개발자의 부담이 컸고 휴먼 에러 발생 가능성이 있었지만, Continuous Deployment를 도입하면 이러한 부담을 줄이고 배포 주기를 짧게 가져갈 수 있을것으로 판단됨
@@ -391,13 +390,13 @@ CD 도구를 선택하는 우선순위는 다음과 같음
 #### 프론트엔드 CD 스크립트
 
 ```yaml
-# (권장) 에러 발생 시 즉시 실패 + 미정의 변수 사용 금지 + 파이프 실패 감지
-# set -euo pipefail
+# 에러 발생 시 즉시 실패 + 미정의 변수 사용 금지 + 파이프 실패 감지
+set -euo pipefail
 
-# === 경로 설정 (요청하신 경로 반영) ===
 
-DEPLOY_DIR="/opt/daeng-map/frontend"            # FE 배포 루트 디렉토리 (current/backup/releases가 여기 아래에 위치)
-RELEASES_DIR="${DEPLOY_DIR}/releases"           # 릴리즈 버전들이 쌓이는 폴더 (SHA별 디렉토리)
+# 경로 설정
+DEPLOY_DIR="/opt/daeng-map/frontend"            # FE 배포 루트 디렉토리
+RELEASES_DIR="${DEPLOY_DIR}/releases"           # 릴리즈 버전들이 저장되는 디렉토리
 TEMP_DIR="/tmp/fe-deploy-${GITHUB_SHA}"         # scp-action이 업로드한 임시 디렉토리(서버 /tmp 아래)
 
 NEW_VERSION_DIR="${RELEASES_DIR}/${GITHUB_SHA}" # 이번 배포 버전 디렉토리 (커밋 SHA 기준)
@@ -406,38 +405,38 @@ BACKUP_LINK="${DEPLOY_DIR}/backup"              # 롤백을 위한 “직전 서
 
 echo "🚀 배포 시작: ${GITHUB_SHA}"              # 로그 출력 (이번 배포 버전 확인)
 
-# 폴더 생성 (권한 에러 발생 시 sudo chown 확인 필요)
-mkdir -p ${RELEASES_DIR}                        # releases 폴더가 없으면 생성 (-p라서 이미 있으면 넘어감)
+# 폴더 생성
+mkdir -p ${RELEASES_DIR}                        # releases 폴더가 없으면 생성
 
-# 1. 파일 이동 (Temp -> Releases)
-echo "📦 파일 이동 중..."                       # 파일 이동 시작 로그
+# 1. 파일을 tmp 디렉토리에서 release 디렉토리로 이동
+echo "📦 파일 이동 중..."                     
 
-if [ -d "${TEMP_DIR}" ]; then                   # TEMP_DIR이 “디렉토리”로 존재하는지 확인
-    mv ${TEMP_DIR} ${NEW_VERSION_DIR}           # 임시 업로드 폴더를 releases/<SHA>로 이동(=릴리즈 확정)
+if [ -d "${TEMP_DIR}" ]; then                   # TEMP_DIR 디렉토리가 존재하는지 확인
+    mv ${TEMP_DIR} ${NEW_VERSION_DIR}           # tmp 디렉토리를 releases/<SHA>로 이동
 else
     echo "❌ 전송된 파일이 없습니다."              # TEMP_DIR이 없으면 전송 실패/경로 문제
-    exit 1                                      # 배포 실패 처리(워크플로우 실패)
+    exit 1                                      # 배포 실패 처리
 fi
 
-# 2. 백업 링크 갱신 (현재 current가 있다면 backup으로 지정)
-if [ -L "${CURRENT_LINK}" ]; then               # current가 “심볼릭 링크”인지 확인(첫 배포면 없을 수 있음)
+# 2. 백업 링크 갱신 (1단계 통과한 경우 실행됨)
+if [ -L "${CURRENT_LINK}" ]; then               # current가 심볼릭 링크인지 확인(첫 배포면 없을 수 있음)
   TARGET=$(readlink "${CURRENT_LINK}")          # current가 실제로 가리키는 경로를 읽어옴(직전 릴리즈)
-  ln -sfn "${TARGET}" "${BACKUP_LINK}"          # backup 링크를 직전 릴리즈로 강제 교체(-s 심링크, -f 덮어쓰기, -n 링크 자체 교체)
+  ln -sfn "${TARGET}" "${BACKUP_LINK}"          # backup 링크를 직전 릴리즈로 강제 교체
   echo "cw 백업 링크 갱신: ${BACKUP_LINK} -> ${TARGET}"  # 백업 링크가 어디를 가리키는지 로그 출력
 fi
 
-# 3. Current 링크 교체 (새 버전 적용)
-ln -sfn "${NEW_VERSION_DIR}" "${CURRENT_LINK}"  # current 링크를 이번 릴리즈로 원자적으로 스왑(서비스 대상 전환)
-echo "✨ Current 링크 교체: ${CURRENT_LINK} -> ${NEW_VERSION_DIR}"  # 전환 로그
+# 3. Current 링크 교체
+ln -sfn "${NEW_VERSION_DIR}" "${CURRENT_LINK}"  # current 링크를 이번 릴리즈로 스왑
+echo "✨ Current 링크 교체: ${CURRENT_LINK} -> ${NEW_VERSION_DIR}"
 
 # 4. Caddy Reload
-echo "🔄 Caddy 설정을 리로드합니다..."            # Caddy 리로드 시작 로그
-sudo caddy reload --config /etc/caddy/Caddyfile # Caddy 설정 재로딩(새 current 경로 반영 목적, sudo 필요할 수 있음)
+echo "🔄 Caddy 설정을 리로드합니다..."        
+sudo caddy reload --config /etc/caddy/Caddyfile # 새 current 경로 반영위해 Caddy 설정 재로딩
 
 # 5. 헬스 체크
-echo "🏥 헬스 체크 시작..."                       # 헬스 체크 시작 로그
+echo "🏥 헬스 체크 시작..."                    
 
-HEALTH_CHECK_URL="http://localhost"             # 로컬에서 서비스가 뜨는 주소(80 가정)
+HEALTH_CHECK_URL="http://localhost"             # 헬스체크 URL 변수 생성
 IS_HEALTHY=0                                    # 헬스 체크 성공 여부 플래그(0=실패, 1=성공)
 
 for i in {1..10}; do                             # 최대 10회 재시도
