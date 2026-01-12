@@ -2,7 +2,7 @@
 
 ### 현재 상황
 
-- 프론트엔드(React), 백엔드(Spring), AI 서버(vLLM 혹은 FastAPI)로 구성
+- 프론트엔드(React), 백엔드(Spring), AI 서버(vLLM)로 구성
     - 프론트엔드, 백엔드는 같은 AWS EC2에 존재
     - AI서버는 GCP Cloud GPU에 존재
 - 프론트엔드, 백엔드, AI서버 독립적인 GitHub 레포지토리에서 관리
