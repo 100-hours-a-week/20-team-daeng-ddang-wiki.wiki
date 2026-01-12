@@ -373,6 +373,55 @@ CD 도구를 선택하는 우선순위는 다음과 같음
 
 ### 프론트엔드
 
+
+
+#### 프론트엔드 CD 플로우차트
+
+```mermaid
+flowchart TD
+    %% 스타일
+    classDef start fill:#333,stroke:#fff,stroke-width:2px,color:#fff;
+    classDef process fill:#e1f5fe,stroke:#01579b,stroke-width:2px;
+    classDef decision fill:#fff9c4,stroke:#fbc02d,stroke-width:2px;
+    classDef success fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef fail fill:#ffebee,stroke:#c62828,stroke-width:2px;
+
+    Start([🚀 FE CD 시작<br/>GITHUB_SHA]):::start
+
+    Start --> MkReleases[📁 releases 폴더 준비<br/>mkdir -p RELEASES_DIR]:::process
+    MkReleases --> CheckTemp{TEMP_DIR 존재?<br/>/tmp/fe-deploy-SHA}:::decision
+
+    CheckTemp -- "No" --> NoTemp([❌ 실패: 전송된 파일 없음<br/>exit 1]):::fail
+    CheckTemp -- "Yes" --> MoveRelease[📦 파일 이동<br/>mv TEMP_DIR → releases/SHA]:::process
+
+    MoveRelease --> CheckCurrent{CURRENT_LINK가 심볼릭 링크인가?}:::decision
+    CheckCurrent -- "Yes" --> ReadCurrent[🔎 current 타겟 조회<br/>readlink CURRENT_LINK]:::process
+    ReadCurrent --> UpdateBackup[🧷 backup 링크 갱신<br/>ln -sfn TARGET → BACKUP_LINK]:::process
+
+    CheckCurrent -- "No" --> SwapCurrent
+    UpdateBackup --> SwapCurrent[✨ current 링크 스왑<br/>ln -sfn releases/SHA → CURRENT_LINK]:::process
+
+    SwapCurrent --> ReloadCaddy[🔄 Caddy reload<br/>sudo caddy reload]:::process
+    ReloadCaddy --> HCInit[🏥 헬스체크 준비<br/>IS_HEALTHY=0]:::process
+    HCInit --> HCLoop{헬스체크 결과가 200인가?<br/>최대 10회, 5초 간격}:::decision
+
+    HCLoop -- "200 OK" --> Success[🎉 배포 성공]:::success
+    HCLoop -- "Not 200" --> Wait[⏳ 5초 대기<br/>sleep 5]:::process
+    Wait --> HCLoop
+
+    HCLoop -- "10회 모두 실패" --> RollbackStart[🚨 배포 실패 감지]:::fail
+    RollbackStart --> HasBackup{BACKUP_LINK가 심볼릭 링크인가?}:::decision
+    HasBackup -- "No" --> NoBackup([❌ 롤백 불가: backup 없음<br/>exit 1]):::fail
+
+    HasBackup -- "Yes" --> ReadBackup[🔎 backup 타겟 조회<br/>readlink BACKUP_LINK]:::process
+    ReadBackup --> RevertCurrent[🔙 current 복구<br/>ln -sfn PREV_TARGET → CURRENT_LINK]:::process
+    RevertCurrent --> ReloadRollback[🔄 Caddy 롤백 reload<br/>sudo caddy reload]:::process
+    ReloadRollback --> FailExit([❌ 배포 실패 종료<br/>exit 1]):::fail
+
+    Success --> Cleanup[🗑️ 오래된 릴리즈 정리<br/>최근 5개 유지]:::process
+    Cleanup --> Done([✅ 종료]):::success
+```
+```
 1. 아티팩트 다운로드
 2. OIDC 토큰으로 인스턴스 접속
     1. 인스턴스 환경 변수로 애플리케이션 포트 번호 저장돼 있음
@@ -385,6 +434,7 @@ CD 도구를 선택하는 우선순위는 다음과 같음
         1. current가 다시 backup을 가리키도록 갱신
         2. nginx config (포트) 수정 및 reload
     2. 성공하면 끝
+```
 
 #### 프론트엔드 CD 스크립트
 
@@ -470,50 +520,7 @@ fi
 
 #### 프론트엔드 플로우차트
 
-```mermaid
-flowchart TD
-    %% 스타일
-    classDef start fill:#333,stroke:#fff,stroke-width:2px,color:#fff;
-    classDef process fill:#e1f5fe,stroke:#01579b,stroke-width:2px;
-    classDef decision fill:#fff9c4,stroke:#fbc02d,stroke-width:2px;
-    classDef success fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
-    classDef fail fill:#ffebee,stroke:#c62828,stroke-width:2px;
 
-    Start([🚀 FE CD 시작<br/>GITHUB_SHA]):::start
-
-    Start --> MkReleases[📁 releases 폴더 준비<br/>mkdir -p RELEASES_DIR]:::process
-    MkReleases --> CheckTemp{TEMP_DIR 존재?<br/>/tmp/fe-deploy-SHA}:::decision
-
-    CheckTemp -- "No" --> NoTemp([❌ 실패: 전송된 파일 없음<br/>exit 1]):::fail
-    CheckTemp -- "Yes" --> MoveRelease[📦 파일 이동<br/>mv TEMP_DIR → releases/SHA]:::process
-
-    MoveRelease --> CheckCurrent{CURRENT_LINK가 심볼릭 링크인가?}:::decision
-    CheckCurrent -- "Yes" --> ReadCurrent[🔎 current 타겟 조회<br/>readlink CURRENT_LINK]:::process
-    ReadCurrent --> UpdateBackup[🧷 backup 링크 갱신<br/>ln -sfn TARGET → BACKUP_LINK]:::process
-
-    CheckCurrent -- "No" --> SwapCurrent
-    UpdateBackup --> SwapCurrent[✨ current 링크 스왑<br/>ln -sfn releases/SHA → CURRENT_LINK]:::process
-
-    SwapCurrent --> ReloadCaddy[🔄 Caddy reload<br/>sudo caddy reload]:::process
-    ReloadCaddy --> HCInit[🏥 헬스체크 준비<br/>IS_HEALTHY=0]:::process
-    HCInit --> HCLoop{헬스체크 결과가 200인가?<br/>최대 10회, 5초 간격}:::decision
-
-    HCLoop -- "200 OK" --> Success[🎉 배포 성공]:::success
-    HCLoop -- "Not 200" --> Wait[⏳ 5초 대기<br/>sleep 5]:::process
-    Wait --> HCLoop
-
-    HCLoop -- "10회 모두 실패" --> RollbackStart[🚨 배포 실패 감지]:::fail
-    RollbackStart --> HasBackup{BACKUP_LINK가 심볼릭 링크인가?}:::decision
-    HasBackup -- "No" --> NoBackup([❌ 롤백 불가: backup 없음<br/>exit 1]):::fail
-
-    HasBackup -- "Yes" --> ReadBackup[🔎 backup 타겟 조회<br/>readlink BACKUP_LINK]:::process
-    ReadBackup --> RevertCurrent[🔙 current 복구<br/>ln -sfn PREV_TARGET → CURRENT_LINK]:::process
-    RevertCurrent --> ReloadRollback[🔄 Caddy 롤백 reload<br/>sudo caddy reload]:::process
-    ReloadRollback --> FailExit([❌ 배포 실패 종료<br/>exit 1]):::fail
-
-    Success --> Cleanup[🗑️ 오래된 릴리즈 정리<br/>최근 5개 유지]:::process
-    Cleanup --> Done([✅ 종료]):::success
-```
 
 ### 백엔드
 
