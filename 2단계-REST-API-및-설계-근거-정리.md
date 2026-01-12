@@ -186,6 +186,7 @@ HTTP 상태 코드를 **의미에 맞게 명확히 구분하여 사용**하는 �
 | 403 Forbidden | 인증은 되었으나 권한 없음 |
 | 404 Not Found | 리소스 없음 |
 | 409 Conflict | 중복 요청, 이미 처리된 상태 |
+| 415 Unsupported Media Type | 지원되지 않는 미디어 형식 |
 | 422 Unprocessable Entity | AI 분석 불가 (인식 불가 등 오류) |
 | 500 Internal Server Error | 서버 내부 오류 |
 | 502 Bad Gateway | 외부 AI 서버 오류 |
