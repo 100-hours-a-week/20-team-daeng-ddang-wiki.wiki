@@ -134,9 +134,6 @@
 
 ### 3.3 공통 오류 응답 구조
 
-- HTTP Status Code는 프로토콜 레벨 의미 전달
-- `errorCode`는 비즈니스/도메인 레벨 의미 전달
-
 ```json
 {
   "message": "인증 코드 형식이 올바르지 않거나 존재하지 않습니다.",
@@ -163,8 +160,8 @@ ErrorCode를 도입함으로써 도메인 단위의 오류를 명확히 구분�
 ### 3.5 설계 요약
 
 - 성공 응답은 `message` + `data` 중심
-- 오류 응답은 `message` + `errorCode` + 고정값 `data: null`
-- HTTP Status Code는 전송/프로토콜 레벨,
+- 오류 응답은 `message` + `errorCode` 중심
+- HTTP Status Code는 전송/프로토콜 레벨
 - ErrorCode는 비즈니스/도메인 레벨 의미를 담당
 
 ## 4. HTTP Status Code 설계 기준
