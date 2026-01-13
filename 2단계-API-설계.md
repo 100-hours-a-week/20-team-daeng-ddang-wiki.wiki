@@ -34,19 +34,19 @@
 
 ---
 
-## 3. Me (내 정보 / 사용자 자원)
+## 3. users (내 정보 / 사용자 자원)
 
 | Method | Endpoint | 설명 |
 |------|---------|-----|
-| GET | `/api/v3/me` | 마이페이지 메인 요약 정보 |
-| GET | `/api/v3/me/userInfo` | 사용자 프로필 조회 |
-| DELETE | `/api/v3/me/userInfo` | 회원 탈퇴 |
-| GET | `/api/v3/me/dogs` | 내 반려견 목록 조회 |
-| PATCH | `/api/v3/me/dogs` | 내 반려견 정보 수정 |
-| DELETE | `/api/v3/me/dogs` | 내 반려견 삭제 |
-| GET | `/api/v3/me/achievements` | 업적 목록 조회 |
-| GET | `/api/v3/me/recaps` | 리캡 목록 조회 |
-| GET | `/api/v3/me/recaps/{recapId}` | 리캡 상세 조회 |
+| GET | `/api/v3/users` | 마이페이지 메인 요약 정보 |
+| GET | `/api/v3/users/info` | 사용자 프로필 조회 |
+| DELETE | `/api/v3/users` | 회원 탈퇴 |
+| GET | `/api/v3/users/dogs` | 사용자 반려견 정보 조회 |
+| PATCH | `/api/v3/users/dogs` | 사용자 반려견 정보 수정 |
+| DELETE | `/api/v3/users/dogs` | 사용자 반려견 삭제 |
+| GET | `/api/v3/users/achievements` | 사용자 업적 목록 조회 |
+| GET | `/api/v3/users/recaps` | 사용자 리캡 목록 조회 |
+| GET | `/api/v3/users/recaps/{recapId}` | 사용자 리캡 상세 조회 |
 
 ---
 
@@ -75,7 +75,7 @@
 | Method | Endpoint | 설명 |
 |------|---------|-----|
 | POST | `/api/v3/walks` | 산책 시작 |
-| POST | `/api/v3/walks/{walkId}/end` | 산책 종료 |
+| POST | `/api/v3/walks/{walkId}` | 산책 종료 |
 | GET | `/api/v3/walks/{walkId}` | 산책 단건 조회 |
 | GET | `/api/v3/walks/{walkId}/blocks` | 현재 점유 중 블록 조회 |
 
@@ -90,7 +90,7 @@
 | GET | `/api/v3/walks/{walkId}/expressions/jobs/{jobId}` | 표정 분석 Job 상태 조회 |
 | POST | `/api/v3/walks/{walkId}/diaries` | 산책 일지 작성 |
 | POST | `/api/v3/walks/{walkId}/missions` | 돌발 미션 기록 생성 |
-| POST | `/api/v3/walks/{walkId}/missions/analysis` | 돌발 미션 즉시 분석 |
+| POST | `/api/v3/walks/{walkId}/missions/analysis` | 돌발 미션 분석(동기) |
 | POST | `/api/v3/walks/{walkId}/missions/analysis/jobs` | 미션 분석 비동기 Job 생성 |
 | GET | `/api/v3/walks/{walkId}/missions/analysis/jobs/{jobId}` | 미션 분석 Job 상태 조회 |
 | GET | `/api/v3/walks/{walkId}/missions/analysis` | 미션 분석 결과 조회 |
@@ -105,8 +105,8 @@
 | GET | `/api/v3/footprints/dates/{date}` | 특정 날짜 기록 조회 |
 | GET | `/api/v3/footprints/diaries/{walkDiaryId}` | 산책일지 상세 |
 | GET | `/api/v3/footprints/diaries/{walkDiaryId}/expressions` | 표정 분석 결과 |
-| GET | `/api/v3/footprints/diaries/{walkDiaryId}/images` | 산책 이미지 목록 |
-| GET | `/api/v3/footprints/healthcares/{healthcareId}` | 헬스케어 결과 상세 |
+| GET | `/api/v3/footprints/diaries/{walkDiaryId}/images` | 산책일지 산책 이미지 목록 조회 |
+| GET | `/api/v3/footprints/healthcares/{healthcareId}` | 헬스케어 결과 상세 조회|
 
 ---
 
