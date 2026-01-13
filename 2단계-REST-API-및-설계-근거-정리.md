@@ -202,11 +202,11 @@ HTTP 상태 코드를 **의미에 맞게 명확히 구분하여 사용**하는 �
 
 | HTTP Status | ErrorCode | Message |
 | --- | --- | --- |
-| 500 | INTERNAL_SERVER_ERROR | 내부 서버 오류 |
-| 503 | SERVICE_UNDER_MAINTENANCE | 서버 점검중입니다. |
 | 404 | PAGE_NOT_FOUND | 존재하지 않는 페이지입니다. |
 | 404 | RESOURCE_NOT_FOUND | 존재하지 않는 리소스입니다. |
 | 405 | METHOD_NOT_ALLOWED | 올바른 메서드 접근이 아닙니다. |
+| 500 | INTERNAL_SERVER_ERROR | 내부 서버 오류 |
+| 503 | SERVICE_UNDER_MAINTENANCE | 서버 점검중입니다. |
 
 ---
 
@@ -226,10 +226,10 @@ HTTP 상태 코드를 **의미에 맞게 명확히 구분하여 사용**하는 �
 | 400 | AUTHORIZATION_CODE_INVALID_FORMAT | 인증 코드 형식이 올바르지 않거나 존재하지 않습니다. |
 | 401 | AUTHORIZATION_CODE_EXPIRED | 인증 코드가 만료됐습니다. 다시 로그인 해주세요. |
 | 401 | INVALID_AUTHORIZATION_CODE | 유효하지 않은 인증 코드입니다. |
-| 502 | LOGIN_SERVER_COMMUNICATION_FAILED | 로그인 서버와 통신에 실패했습니다. |
 | 401 | INVALID_REFRESH_TOKEN | 유효하지 않은 리프레시 토큰입니다. |
 | 401 | REFRESH_TOKEN_EXPIRED | 만료된 리프레시 토큰입니다. |
 | 401 | REFRESH_TOKEN_MISMATCH | 리프레시 토큰이 일치하지 않습니다. |
+| 502 | LOGIN_SERVER_COMMUNICATION_FAILED | 로그인 서버와 통신에 실패했습니다. |
 
 ---
 
@@ -273,9 +273,9 @@ HTTP 상태 코드를 **의미에 맞게 명확히 구분하여 사용**하는 �
 
 | HTTP Status | ErrorCode | Message |
 | --- | --- | --- |
-| 415 | FILE_TYPE_UNSUPPORTED | 지원하지 않는 파일 타입입니다. |
 | 400 | INVALID_FILE_URL | 파일 URL이 올바르지 않습니다. |
 | 400 | VIDEO_LENGTH_EXCEEDED | 영상 길이가 제한을 초과했습니다. |
+| 415 | FILE_TYPE_UNSUPPORTED | 지원하지 않는 파일 타입입니다. |
 
 ---
 
@@ -283,11 +283,12 @@ HTTP 상태 코드를 **의미에 맞게 명확히 구분하여 사용**하는 �
 
 | HTTP Status | ErrorCode | Message |
 | --- | --- | --- |
-| 422 | DOG_FACE_NOT_RECOGNIZED | 영상에서 강아지 얼굴을 인식할 수 없습니다. |
-| 502 | AI_SERVER_CONNECTION_FAILED | AI 서버와 연결에 실패했습니다. |
-| 422 | CHAT_ANALYSIS_NOT_SUPPORTED | 해당 채팅 이미지 및 텍스트를 분석할 수 없습니다. |
 | 409 | EMOTION_ANALYSIS_ALREADY_RUNNING | 이미 분석이 진행 중이거나 완료된 산책입니다. |
 | 409 | MISSION_ALREADY_ANALYZED | 이미 돌발 미션 분석이 완료된 영상입니다. |
+| 422 | DOG_FACE_NOT_RECOGNIZED | 영상에서 강아지 얼굴을 인식할 수 없습니다. |
+| 422 | CHAT_ANALYSIS_NOT_SUPPORTED | 해당 채팅 이미지 및 텍스트를 분석할 수 없습니다. |
+| 502 | AI_SERVER_CONNECTION_FAILED | AI 서버와 연결에 실패했습니다. |
+
 
 ---
 
@@ -344,9 +345,25 @@ Client → 결과 조회 API
 | SUCCEEDED | 분석 완료 |
 | FAILED | 분석 실패 |
 
+## 6.3 비동기 Response
+
+```json
+{
+  "message": "표정 분석 작업이 요청되었습니다.",
+  "data": {
+    "jobId": "expr_job_20260109_001",
+    "walkId": 27,
+    "status": "QUEUED",
+    "submittedAt": "2026-01-09T10:15:03"
+  },
+  "errorCode" : null
+}
+```
+
 ## 7. REST API와 WebSocket 역할 분리
 
 본 프로젝트는 **REST API와 WebSocket의 역할을 분리**하여 설계
+산책 중단 후 재개 등과 같은 경우 REST로 세션 복구 + WebSocket 재연결처리 같이 함께 사용할 수 있음
 
 ### 7.1 REST API의 역할
 
@@ -383,6 +400,7 @@ WebSocket은 산책 중 **실시간** 상호작용이 필요한 기능에만 사
 | 확장성 | 높음 | 실시간 처리에 특화 |
 
 ---
+
 
 ## 8. WebSocket 메시지 설계 원칙
 
@@ -423,6 +441,7 @@ WebSocket 메시지는 **이벤트 타입 기반 구조**로 통일하였다.
 | BLOCK_TAKEN | 다른 사용자에 의해 블록이 탈취됨 |
 | BLOCKS_SYNC | 인접 블록 상태 동기화 |
 | WALK_ENDED | 산책 종료 이벤트 |
+| ERROR | WebSocket 통신 중 에러 처리 |
 
 ---
 
