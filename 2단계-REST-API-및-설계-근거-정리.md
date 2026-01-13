@@ -328,7 +328,6 @@ Client → Job 생성 요청
 Client ← jobId 반환
 Client → Job 상태 조회
 Client → 결과 조회 API
-
 ```
 
 ### 6.2 Job 상태 정의
