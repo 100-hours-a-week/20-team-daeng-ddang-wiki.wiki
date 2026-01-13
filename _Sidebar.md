@@ -16,7 +16,7 @@
 - [Backend ‐ ERD 설계](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/1%EB%8B%A8%EA%B3%84-ERD-%EC%84%A4%EA%B3%84)
 - [Backend - API 설계](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/2%EB%8B%A8%EA%B3%84-API-%EC%84%A4%EA%B3%84)
 - [Backend - REST API 및 설계 근거 정리](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/2%EB%8B%A8%EA%B3%84-REST-API-%EB%B0%8F-%EC%84%A4%EA%B3%84-%EA%B7%BC%EA%B1%B0-%EC%A0%95%EB%A6%AC)
-- [Backend - 기술 스택 선정]()
+- [Backend - 기술 스택 선정](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/3단계-기술-스택-선정)
 - [Backend - 도메인 테크 스펙]()
 - [Backend - 인증/인가 흐름]()
 
