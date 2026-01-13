@@ -213,7 +213,7 @@ HTTP 상태 코드를 **의미에 맞게 명확히 구분하여 사용**하는 �
 | HTTP Status | ErrorCode | Message |
 | --- | --- | --- |
 | 401 | UNAUTHORIZED | 권한이 없는 사용자입니다. 로그인 후 이용해주세요. |
-| 403 | ACCESS_DENIED | 접근 권한이 없습니다. |
+| 403 | FORBIDDEN | 접근 권한이 없습니다. |
 
 ---
 
