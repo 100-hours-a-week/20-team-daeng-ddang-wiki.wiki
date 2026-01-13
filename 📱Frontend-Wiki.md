@@ -14,6 +14,7 @@
 ## 단계별 설계
 - [1단계: 기술 스택 선정](1단계‐기술‐스택‐선정)
 - [2단계: 유저 플로우 차트](#url)
+- [3단계: 공통 도메인 테크 스펙](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/Frontend-%E2%80%90-%EA%B3%B5%ED%86%B5-%EB%8F%84%EB%A9%94%EC%9D%B8-%ED%85%8C%ED%81%AC%EC%8A%A4%ED%8E%99)
 <br />
 
 ## 📅 개발 일정
