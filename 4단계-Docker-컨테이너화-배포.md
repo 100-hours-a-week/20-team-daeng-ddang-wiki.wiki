@@ -987,7 +987,7 @@ CMD ["python", "src/main.py"]
 	- 전환 직후 5~15분 핵심 지표 집중 체크
 	    - 5xx 비율, 지연시간(p95/p99), CPU/Mem, 애플리케이션 에러율, DB 커넥션 등
 	- 이상 없으면 “Green이 새 운영”으로 확정
-5. Blue 정리(또는 보관)
+5. Blue 정리
 	- 기존 Blue(asg-blue)는 즉시 내리지 말고 짧게 보관(롤백 대비)
 	- 안정화 확인 후
 	    - Blue ASG Scale-in(0) / 삭제
@@ -999,8 +999,6 @@ CMD ["python", "src/main.py"]
 - Blue/Green
 - Dockerfile, docker-compose
 
-### 롤백 전략
-- 배포 전략에서 롤백 전략을 같이 언급 하니 생략 해도 될듯
 
 <br>
 <br>
