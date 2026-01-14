@@ -18,38 +18,7 @@
 | **실무 채택률** | 매우 높음 | 높음 | 높음 | 중간 |
 | **구조 강제력** | 강함 | 약~중 | 중 | 매우 약함 |
 
-### 프로젝트 특성
-
-본 프로젝트는 다음과 같은 특성을 가진 서비스:
-
-- 사용자, 산책, 기록, 영역 등 엔티티 간 관계가 복잡
-- 데이터 정합성과 트랜잭션 관리가 중요
-- 기능 확장(V2, V3)과 장기 유지보수를 고려한 구조 필요
-
-이러한 요구사항을 만족시키기 위해 **Spring Boot**를 선택했습니다.
-
-### Spring Boot가 프로젝트에 적합한 이유
-
-**강한 구조화와 계층 분리**
-
-- Controller / Service / Repository 계층을 명확히 구분
-
-**트랜잭션 및 데이터 관리에 강점**
-
-- 선언적 트랜잭션 관리
-- JPA 기반의 일관된 데이터 접근
-
-**확장성과 유지보수성**
-
-- 기능 추가 시 구조적 복잡도가 급격히 증가하지 않음
-
----
-
 ## 1.1 Spring DI(Dependency Injection)와 AOP(Aspect-Oriented Programming)
-
-### DI와 AOP가 프로젝트에 중요한 이유
-
-Spring의 핵심 기술인 DI와 AOP는 프로젝트의 유지보수성, 테스트 용이성, 확장성에 직접적인 영향을 미치는 핵심 설계 원칙입니다.
 
 ---
 
@@ -62,40 +31,21 @@ Spring의 핵심 기술인 DI와 AOP는 프로젝트의 유지보수성, 테스�
 ```java
 @Service
 public class WalkService {
-    private final WalkRepository walkRepository;
     private final UserRepository userRepository;
-    private final NotificationService notificationService;
 
     public WalkService(
-        WalkRepository walkRepository,
-        UserRepository userRepository,
-        NotificationService notificationService
+        UserRepository userRepository
     ) {
-        this.walkRepository = walkRepository;
         this.userRepository = userRepository;
-        this.notificationService = notificationService;
     }
 
-    public Walk createWalk(Long userId, WalkRequest request) {
-        User user = userRepository.findById(userId)
-            .orElseThrow(() -> new UserNotFoundException(userId));
-
-        Walk walk = Walk.create(user, request);
-        Walk savedWalk = walkRepository.save(walk);
-
-        notificationService.sendWalkStartNotification(user, savedWalk);
-        return savedWalk;
+    public User findUser(Long userId) {
+        
+        return userRepository.findById(userId)
+                .orElseThrow(() -> new UserNotFoundException(userId));
     }
 }
 ```
-
-**장점**
-
-- **불변성**: final 키워드로 객체 상태 보장
-- **테스트 용이성**: 생성자로 Mock 객체 주입 가능
-- **명시성**: 의존성이 생성자에 명확히 드러남
-- **컴파일 타임 안전성**: 순환 참조 조기 발견
-
 **테스트 예시**
 
 ```java
@@ -136,6 +86,12 @@ void createWalk_성공() {
 | **테스트 용이성** | 매우 높음 | 높음 | 보통 | 보통 |
 | **순환 참조 감지** | 컴파일 타임 | 런타임 | 없음 | 없음 |
 
+**장점**
+
+- **불변성**: final 키워드로 객체 상태 보장
+- **테스트 용이성**: 생성자로 Mock 객체 주입 가능
+- **명시성**: 의존성이 생성자에 명확히 드러남
+- **컴파일 타임 안전성**: 순환 참조 조기 발견
 ---
 
 ### 1.1.2 AOP(Aspect-Oriented Programming) 비교
@@ -185,13 +141,6 @@ public class LoggingAspect {
     }
 }
 ```
-
-**AOP 장점**
-
-- 비즈니스 로직과 횡단 관심사 완전 분리
-- 선언적 방식으로 간결
-- 컴파일 타임/로드 타임 위빙 가능
-
 ---
 
 ### AOP 비교 요약
@@ -203,6 +152,12 @@ public class LoggingAspect {
 | **포인트컷** | 강력 | 제한적 | 없음 | 없음 |
 | **위빙 시점** | 다양 (컴파일/로드/런타임) | 런타임만 | 런타임만 | 없음 |
 | **코드 간결성** | 매우 높음 | 보통 | 보통 | 낮음 |
+
+**AOP 장점**
+
+- 비즈니스 로직과 횡단 관심사 완전 분리
+- 선언적 방식으로 간결
+- 컴파일 타임/로드 타임 위빙 가능
 
 ---
 
@@ -260,17 +215,94 @@ void createWalk_트랜잭션_롤백_테스트() {
 
 ---
 
-### 결론: Spring Boot의 DI와 AOP가 프로젝트에 필수인 이유
+## Spring Boot 선택 이유
 
-1. **복잡한 도메인 로직**
-    - 사용자, 산책, 기록, 영역 간 관계가 복잡
-    - DI로 의존성을 명확히 관리하고, AOP로 트랜잭션 보장
-2. **장기 유지보수**
-    - V2, V3 확장 시 횡단 관심사를 한 곳에서 관리
-    - 비즈니스 로직 변경 시 인프라 로직 영향 없음
-3. **테스트 가능성**
-    - 생성자 주입으로 Mock 객체 쉽게 주입
-    - @Transactional로 테스트 데이터 자동 롤백
+### 결론: Spring Boot가 본 프로젝트에 적합한 이유
+
+**사용자 · 산책 · 기록 · 영역** 등 다수의 도메인 엔티티가 긴밀하게 연결된 구조를 가진 서비스
+이에 따라 데이터 정합성과 트랜잭션 관리가 중요하며, V2, V3 단계의 기능 확장과 장기적인 유지보수를 고려한 구조적 안정성이 요구된다. 
+이러한 요구사항을 충족하기 위해 **Spring Boot**를 메인 백엔드 프레임워크로 선택
+
+---
+
+### 1. 강한 구조화와 명확한 계층 분리
+
+Spring Boot는 애플리케이션을  
+**Controller / Service / Repository** 계층으로 명확히 분리하는 구조를 기본 전제로 한다.
+
+- 요청 처리 로직과 비즈니스 로직의 분리
+- 도메인 규칙이 Controller 계층으로 침투하는 것을 방지
+- 데이터 접근 방식 변경 시 상위 계층에 영향 최소화
+
+이를 통해 도메인 로직이 복잡해지더라도  
+**전체 구조의 가독성과 일관성을 유지할 수 있다.**
+
+---
+
+### 2. 트랜잭션 및 데이터 관리에 강점
+
+본 서비스에서는 산책 종료 시 다음 작업들이 하나의 논리적 단위로 처리되어야 한다.
+
+- 산책 기록 저장
+- 블록 점유 결과 확정
+- 랭킹 및 기여도 반영
+
+Spring Boot는 다음과 같은 강점을 제공한다.
+
+- 선언적 트랜잭션 관리(`@Transactional`)
+- JPA 기반의 일관된 데이터 접근 방식
+- 트랜잭션 경계를 코드 수준에서 명확히 표현 가능
+
+이를 통해 부분 성공이나 중간 실패로 인한  
+**데이터 불일치를 구조적으로 방지할 수 있다.**
+
+---
+
+### 3. AOP + DI를 통한 복잡한 도메인 관리
+
+#### 3.1 복잡한 도메인 로직 대응
+
+- 사용자, 산책, 기록, 영역 간 관계가 복잡
+- 여러 서비스가 동일한 도메인과 리포지토리를 공유
+
+Spring의 **DI(Dependency Injection)** 를 통해  
+의존성을 명시적으로 관리하고,  
+**AOP(Aspect-Oriented Programming)** 를 활용해 트랜잭션과 같은 횡단 관심사를  
+비즈니스 로직에서 분리했다.
+
+이를 통해:
+- 핵심 도메인 로직은 “무엇을 할 것인가”에만 집중
+- 인프라 관련 로직은 프레임워크가 담당
+
+---
+
+#### 3.2 장기 유지보수와 확장성
+
+V2, V3 확장 과정에서는 다음과 같은 요소들이 추가될 수 있다.
+
+- 실시간 처리 로직
+- 집계 및 랭킹 계산
+- 외부 시스템 및 AI 분석 연동
+
+Spring의 AOP 기반 구조는:
+- 로깅, 트랜잭션, 보안 등 횡단 관심사를 한 곳에서 관리 가능
+- 기능 확장 시 기존 비즈니스 로직의 수정 범위를 최소화
+
+즉, **기능이 늘어나더라도 구조적 복잡도가 급격히 증가하지 않는 설계**를 가능하게 한다.
+
+---
+
+### 4. 테스트 용이성과 안정성
+
+Spring Boot는 테스트 환경에서도 강점을 가진다.
+
+- 생성자 주입 기반 DI로 Mock 객체 주입이 용이
+- `@Transactional`을 활용한 테스트 데이터 자동 롤백
+- 비즈니스 로직 단위 테스트와 통합 테스트의 명확한 분리
+
+이를 통해:
+- 기능 추가 및 리팩토링 시 안정성 확보
+- 장기 프로젝트에서 회귀 버그 발생 위험 감소
 
 ---
 
@@ -474,56 +506,7 @@ public class UserController {
 
 ---
 
-### 5) 내장 복원력 기능
-
-**AS-IS (외부 라이브러리 필요)**
-
-```java
-// Spring Retry 또는 Resilience4j 의존성 추가 필요
-@Service
-public class PaymentService {
-
-    @Retryable(
-            value = {PaymentException.class},
-            maxAttempts = 3,
-            backoff = @Backoff(delay = 1000)
-    )
-    public Payment processPayment(Order order) {
-        return paymentGateway.charge(order);
-    }
-}
-```
-
-**TO-BE (Spring Boot 4.0 내장)**
-
-```java
-@Configuration
-@EnableResilientMethods
-public class ResilienceConfig {}
-
-@Service
-public class PaymentService {
-
-    // Spring Boot 4.0 내장 기능
-    @Retryable(maxAttempts = 3, backoff = 1000)
-    @ConcurrencyLimit(maxConcurrent = 100)
-    public Payment processPayment(Order order) {
-        return paymentGateway.charge(order);
-    }
-}
-```
-
-**복원력 기능 성능 지표**
-
-| 시나리오 | 적용 전 | 적용 후 | 효과 |
-| --- | --- | --- | --- |
-| **일시적 네트워크 오류** | 즉시 실패 | 3회 재시도 → 95% 성공 | 가용성 향상 |
-| **과부하 방지** | 서버 다운 | 동시 요청 제한 → 안정 유지 | 장애 방지 |
-| **응답 시간** | 불안정 | 일정 수준 유지 | SLA 보장 |
-
----
-
-### 6) HTTP 서비스 클라이언트 자동 구성
+### 5) HTTP 서비스 클라이언트 자동 구성
 
 **AS-IS (RestTemplate / WebClient)**
 
@@ -612,6 +595,10 @@ public class ClientConfig {
 ### 3.2 Java 21을 기본 선택으로 둔 이유
 
 ### Virtual Threads (Project Loom)
+**Virtual Threads(Project Loom)** 는 Java 21부터 정식 도입된 경량 스레드 모델로,  
+기존의 OS 스레드(Platform Thread)와 달리 **JVM이 관리하는 사용자 수준 스레드**다.  
+Virtual Thread는 생성·전환 비용이 매우 낮아 수만~수십만 개의 동시 작업을 효율적으로 처리할 수 있으며,  
+특히 **I/O 대기 시간이 많은 서버 애플리케이션**에서 스레드 부족 문제를 구조적으로 해결한다.
 
 ### Virtual Threads 성능 벤치마크
 
@@ -642,6 +629,12 @@ public class ClientConfig {
 | **CPU 사용률** | 94% | 93% | 거의 동일 |
 
 **결론**: Virtual Threads는 **I/O 바운드 작업에서 극적인 성능 향상**, CPU 바운드에서는 유사한 성능 유지
+
+### 주의사항
+
+- Cpu bound 작업에는 비효율적임
+- 생성비용이 작기 때문에 스래드 풀을 만드는 행위 자체가 낭비가 될 수 있음
+  - 필요할 때마다 생성 후 GC에 의해 소멸되도록 하는게 좋음
 
 ---
 
@@ -706,46 +699,7 @@ public class ClientConfig {
 
 ---
 
-### 3.4 Java 25 추가 개선 사항
-
-### Compact Object Headers (JEP 519)
-
-**Java 21 vs Java 25 객체 메모리 구조**
-
-```
-Java 21 객체 구조:
-[헤더: 12-16 bytes] + [필드 데이터] + [패딩]
-
-Java 25 객체 구조 (Compact):
-[헤더: 8 bytes] + [필드 데이터] + [패딩]
-
-영향:
-- 객체당 4-8 bytes 절감
-- 100만 객체 → 4-8MB 절감
-- 전체 힙 메모리 15-25% 감소
-```
-
-**실제 애플리케이션 영향**
-
-| 애플리케이션 타입 | Java 21 메모리 | Java 25 메모리 | 절감율 |
-| --- | --- | --- | --- |
-| **마이크로서비스 (REST API)** | 520MB | 410MB | 21% |
-| **데이터 처리 (대량 객체)** | 4.2GB | 3.1GB | 26% |
-| **웹 애플리케이션 (세션 관리)** | 1.8GB | 1.5GB | 17% |
-
-### AOT Method Profiling (JEP 515)
-
-**콜드 스타트 성능**
-
-| 시나리오 | Java 21 | Java 25 AOT | 개선율 |
-| --- | --- | --- | --- |
-| **첫 요청 처리** | 850ms | 380ms | 55% 단축 |
-| **초기 처리량** | 6,500 req/s | 7,500 req/s | 15% 향상 |
-| **워밍업 시간** | 30초 | 12초 | 60% 단축 |
-
----
-
-### 3.5 Java + Spring 버전 선택
+### 3.4 Java + Spring 버전 선택
 
 **Java 21 + Spring Boot 4.0.1**
 
@@ -764,7 +718,6 @@ Java 25 객체 구조 (Compact):
 | 실시간 통신 | Spring WebSocket + STOMP | RSocket, 단순 WebSocket 핸들러 | pub/sub 구조를 STOMP로 표준화된 형태로 구현 가능 |
 | 인증/인가 | Spring Security + OAuth2 Resource Server (JWT) | 세션 기반 Security, 커스텀 필터 | REST와 WebSocket을 같은 JWT로 보호하고 stateless 설계 |
 | 데이터 접근 | Spring Data JPA | MyBatis, jOOQ | 도메인 모델 중심 설계와 추상화된 리포지토리 구조에 적합 |
-| 캐시 | Spring Cache | 직접 구현, 외부 라이브러리 직접 사용 | 스펙만 먼저 정의하고 나중에 구현체(Caffeine/Redis) 교체 가능 |
 | 테스트 | spring-boot-starter-test | JUnit/Mockito 개별 추가 | Spring 통합 테스트에 최적화된 기본 구성 |
 
 ---
@@ -786,18 +739,17 @@ Java 25 객체 구조 (Compact):
 
 ### 5.2 프로젝트 요구사항별 선택
 
-| 요구사항 | 선택 | 이유 |
-| --- | --- | --- |
-| 산책 중 실시간 위치 전송 | WebSocket + STOMP | 양방향 고빈도 이벤트를 표준 구조로 처리 가능 |
-| 블록 점유/탈취 이벤트 전파 | WebSocket + STOMP | 주변 사용자에게 즉시 브로드캐스트, 단일 연결 활용 |
-| 주변 블록 상태 업데이트 | WebSocket | 변화 발생 시에만 푸시, 효율적 |
-| 초기 프로필/블록 조회 | REST (HTTP) | 단순 요청/응답 패턴, CRUD에 최적 |
-| AI 분석 진행률 | WebSocket 또는 가벼운 Polling | 진행 중인 사용자만 필요하면 WebSocket, 아니면 2~3초 주기 Polling 고려 |
-| 향후 마이크로서비스/백프레셔 | RSocket (옵션) | v2 이상에서 고려할 "다음 단계" |
+| 요구사항 | 선택                             | 이유                            |
+| --- |--------------------------------|-------------------------------|
+| 산책 중 실시간 위치 전송 | WebSocket + STOMP              | 양방향 고빈도 이벤트를 표준 구조로 처리 가능     |
+| 블록 점유/탈취 이벤트 전파 | WebSocket + STOMP              | 주변 사용자에게 즉시 브로드캐스트, 단일 연결 활용  |
+| 주변 블록 상태 업데이트 | WebSocket                      | 변화 발생 시에만 푸시, 효율적             |
+| 초기 프로필/블록 조회 | REST (HTTP)                    | 단순 요청/응답 패턴, CRUD에 최적         |
+| AI 분석 진행률 | Polling(v2), WebSocket/SSE(v3) | 2~3초 주기 Polling으로 구현 후 고도화 예정 |
 
 **결론**:
 
-초기에는 Spring WebSocket + STOMP 조합으로 위치/블록 상태 실시간 처리를 구현합니다. RSocket은 마이크로서비스 아키텍처나 고급 스트림 처리가 필요해졌을 때 별도 검토 대상입니다.
+Spring WebSocket + STOMP 조합으로 위치/블록 상태 실시간 처리를 구현
 
 ---
 
@@ -852,13 +804,9 @@ Java 25 객체 구조 (Compact):
 
 이유:
 
-1. Java 21 Virtual Threads를 사용할 때, "블로킹 MVC + 가상 스레드" 조합이 이미 고동시성에 충분히 강력
+1. Java 21 Virtual Threads를 사용할 때, "블로킹 MVC + 가상 스레드" 조합이 이미 고동시성 문제를 해결(Netflix 경우도 WebFlux -> MVC + Virtual Thread로 전환)
 2. WebFlux의 복잡도를 감수할 이유가 아직 없음
-3. 기존 Spring 생태계 (JPA, Security 등)와 최고의 호환성
-
-**향후 진화 경로**:
-
-- v2: 마이크로서비스 아키텍처로 진화하거나 메시지 기반 통신 필요 시 → WebFlux/RSocket 도입 검토
+3. 기존 Spring 생태계 (JPA, Security 등)와 좋은 호환성
 
 ---
 
@@ -868,7 +816,7 @@ Java 25 객체 구조 (Compact):
 
 | 구분 | ORM (JPA/Hibernate) | SQL Mapper (MyBatis) |
 | --- | --- | --- |
-| 핵심 아이디어 | **객체(Entity)**를 기준으로 테이블과 매핑 | **SQL**을 기준으로 자바 메서드와 매핑 |
+| 핵심 아이디어 | 객체(Entity)를 기준으로 테이블과 매핑 | **SQL**을 기준으로 자바 메서드와 매핑 |
 | 작성 단위 | 엔티티 클래스 + 리포지토리 인터페이스 | SQL(Mapper XML/어노테이션) + Mapper 인터페이스 |
 | SQL 제어 | 프레임워크가 SQL 자동 생성 (필요 시 native) | 개발자가 SQL 100% 직접 작성 |
 | 설계 관점 | 객체지향/도메인 모델 중심 설계 | 데이터베이스/쿼리 중심 설계 |
@@ -965,10 +913,12 @@ public interface BlockMapper {
     - 도메인 모델(산책, 블록, 유저)을 **엔티티로 표현**하고, 연관관계/비즈니스 규칙을 코드에 녹이기 좋음
     - 반복적인 CRUD/조회 코드를 빠르게 작성 가능
     - 추후 DB 교체(예: PostgreSQL ↔ 다른 RDB) 시에도 영향이 적음
+   
+
+
 2. **보조 선택(옵션): 특정 일부 쿼리에 JPQL, JDBC Template 추가**
-    - 예:
-        - 매우 복잡한 랭킹/통계용 쿼리
-        - 대량 데이터를 삽입하는 경우
+   - 매우 복잡한 랭킹/통계용 쿼리
+   - 대량 데이터를 삽입하는 경우
 
 ---
 
