@@ -81,7 +81,7 @@
 
 <br>
 
-[다이어그램 이미지]
+<img width="1000" alt="image" src="https://github.com/user-attachments/assets/be7920e0-0a9d-4354-ae5c-45c46a306e4f" />
 
 v1 아키텍처와 가장 크게 달라진 점은 다음과 같음
 
