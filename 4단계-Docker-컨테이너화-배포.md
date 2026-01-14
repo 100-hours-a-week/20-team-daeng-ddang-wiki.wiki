@@ -704,6 +704,219 @@ EC2 OS 레벨에 직접 설치해 운영하면 다음과 같은 리스크가 발
             - 예: v1.2.3
             - 릴리즈 버전 식별 및 공유(커뮤니케이션) 목적
 
+##  DockerFile 작성 전략
+- 각 서비스들을 컨테이너화 해주는 DockerFile을 작성할 때 가장 먼저 고려한것은 효율적인 도커 이미지였음
+- DockerFile에서 "효율적"은 필요한 패키지, 라이브러리만 사용하고 DockerFile의 용량을 최소화 하는 것을 의미함
+
+### DockerFile 용량 최적화의 중요성
+- DockerFile에서 텍스트 파일은 작고 중요한건 DockerFile로 만들어지는 이미지 용량
+	- 이미지의 크기는 배포 속도, 비용, 안정성과 깊은 연관이 있음
+1. 배포 속도 측면
+	- 새 버전을 배포하게되면 서버가 이미지를 레지스트리에서 Pull해오게되는데 이미지 크기가 크면 배포시간 및 스케일 아웃하는 시간이 느려짐
+2. 장애 및 트래픽 대응 측면
+	- 장애가 나면 신속한 롤백이 중요함, 이미지가 크면 재배포와 롤백이 느려져서 장애 복구시간이 길어질 위험이 존재함
+	- ASG를 사용한다면 인스턴스가 동적으로 늘어날 때, 큰 이미지는 시간이 오래걸리기 때문에 트래픽 대응이 느려짐
+3. 비용 측면
+	- 이미지가 클수록 레지스트리 저장비용이 증가함
+	- 네트워크 대역포 비용이 늘어남, 여러 환경에 배포한다면 비용이 누적됨
+4. 보안 측면
+	- 이미지가 크다는 건 불필요한 패키지 및 라이브러리가 들어있음을 의미함 → 보안적인 허점이 많아지고 이는 공격 표면이 커짐을 의미함
+
+#### 최적화 방법
+1. 멀티스테이지
+-  멀티 스테이지빌드 기법을 사용해 도커 이미지의 용량을 최적화 할 수 있음
+- 멀티 스테이지 빌드
+	- 최종 결과물만 남기고 나머지 불필요한 빌드 도구들은 버리는 방식
+	- 하나의 Dockerfile안에서 `FROM` 구문을 여러개 사용하는 방식
+	- `FROM`은 새로운 빌드 단계를 시작하며, 이전 단계에서 생성된 특정 파일만 다음 단계로 복사할 수 있는데 이를 이용하는 것이 멀티스테이지 빌드
+- 멀티 스테이지 빌드를 사용하면 도커파일의 용량이 줄면서 위에서 언급한 문제점을 다 해결할 수 있음 
+2. 캐싱(Caching) 이용하기
+- 레이어 캐싱 최적화
+    - 도커는 빌드 과정에서 각 명령어를 **레이어** 단위로 캐싱하며, 파일 내용이 변경되지 않았다면 이전 빌드 결과를 그대로 재사용함
+    - 변경이 잦은 소스 코드보다 변경이 거의 없는 의존성 파일을 먼저 COPY하면  하면 코드를 한 줄 수정하더라도 무거운 라이브러리들을 다시 다운로드받지 않고 캐시된 레이어를 사용하여 빌드 시간을 단축할 수 있음
+-  BuildKit 캐시 마운트(`--mount=type=cache`) 활용
+    - 도커 빌드 엔진인 BuildKit의 기능을 사용하여 패키지 매니저(Gradle, pip, npm 등)의 캐시 디렉토리를 호스트 시스템과 공유할 수 있음
+    - 캐시 마운트를 사용하면 추가된 라이브러리만 새로 받고 기존 파일은 재사용하는 효율성이 극대화됨
+3. `.dockerignore` 파일 활용하기 
+	- .dockerignore파일을 사용해서 불필요한 파일을 필터링하도록 설정해 빌드 시 불필요한 파일이 복사되는 것을 방지하고 빌드 컨텍스트를 줄여 빌드 속도를 높일 수 있음
+### Dockerfile 작성
+
+#### 프론트엔드 Dockerfile
+
+```DockerFile
+# syntax=docker/dockerfile:1.6
+# alpine 경량화 기반 사용해 이미지 용량 절약
+FROM node:18-alpine AS base 
+WORKDIR /app
+# 원격 측정 비활성화
+ENV NEXT_TELEMETRY_DISABLED=1  
+
+# corepack으로 pnpm/yarn을 별도 설치 없이 사용 가능하게함
+RUN corepack enable
+
+# 1. Dependencies → node_modules를 설치하는 전용 스테이지
+FROM base AS deps
+
+# 네이티브 모듈/런타임 이슈 있을 때만 필요할 수 있음 (필요 없으면 제거 가능)
+RUN apk add --no-cache libc6-compat
+
+# lockfile 기반 설치
+# lockfile만 먼저 복사해서 레이어 캐싱 최적화
+COPY package.json pnpm-lock.yaml ./
+
+# 패키지 매니저 캐시를 호스트에 유지해서 재빌드 시 다운로드 생략하게함
+RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
+    sh -c '\
+      if [ -f pnpm-lock.yaml ]; then pnpm i --frozen-lockfile; \
+      else echo "pnpm-lock.yaml not found." && exit 1; \
+      fi'
+
+
+# 2. Build -  빌드 수행
+FROM base AS builder
+WORKDIR /app
+
+# deb에서 설치된node_modules를 가져와서 복사함
+COPY --from=deps /app/node_modules ./node_modules 
+COPY . .
+
+# 패키지 매니저에 맞춰 build 실행
+RUN pnpm run build
+
+# 3. Runner - 실행 환경
+FROM node:18-alpine AS runner
+WORKDIR /app
+ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
+
+RUN apk add --no-cache libc6-compat
+
+RUN addgroup --system --gid 1001 nodejs \
+ && adduser --system --uid 1001 nextjs
+
+# standalone 모드 산출물만 복사
+COPY --from=builder /app/public ./public
+COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
+COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
+
+USER nextjs
+EXPOSE 3000
+ENV PORT=3000
+ENV HOSTNAME="0.0.0.0"
+
+CMD ["node", "server.js"]
+```
+
+- `base` → `deps` → `builder` → `runner` 4단계의 멀티 스테이지 빌드를 사용하고 최종 빌드된 이미지에는 실행에 필요한 최소한의 이미지만 포함됨 
+- alpine 경량화 기반 사용해 이미지 용량 절약
+- 필수 설정
+```javascript
+/** @type {import('next').NextConfig} */ 
+const nextConfig = 
+{ 
+output: 'standalone', 
+} 
+
+module.exports = nextConfig
+```
+- 위 코드처럼 Next.js 설정에서 standalone을 활성화 해줘야  실행하기 위한 최소 파일만 묶어서, 빌드를해 용량을 효과적으로 줄일 수 있음
+- standalone을 사용하면 아래와 같은 효과가 있음
+	- 이미지 크기 감소
+	- 보안/취약점 부담 감소
+- `addgroup` ,`adduser` 명령어로 보안성을 챙김
+	- 컨테이너를 root로 실행하면 보안이 뚫렸을때 피해가 커짐 USER를 생성해서 권한을 최소화함으로써 보안을 챙김
+#### 백엔드 Dockerfile
+
+```DockerFile
+# 1. 빌드 환경
+FROM eclipse-temurin:21-jdk-jammy AS builder
+WORKDIR /build
+
+# Gradle 래퍼 및 설정 파일 복사
+COPY gradlew .
+COPY gradle gradle
+COPY build.gradle settings.gradle ./
+
+
+RUN chmod +x gradlew
+# buildkit 캐시툴을 사용해 캐싱 최적화
+RUN --mount=type=cache,target=/root/.gradle \
+    ./gradlew dependencies --no-daemon
+
+# 소스 코드 복사 및 빌드
+COPY src src
+RUN --mount=type=cache,target=/root/.gradle \
+    ./gradlew assemble -x test --no-daemon
+
+# 2. 실행 환경
+FROM eclipse-temurin:21-jre-jammy
+WORKDIR /app
+
+# 보안을 위한 비루트 사용자 설정
+RUN addgroup --system spring && adduser --system spring --ingroup spring
+USER spring:spring
+
+COPY --from=builder /build/build/libs/*.jar app.jar
+
+ENTRYPOINT ["java", "-Dspring.profiles.active=prod", "-jar", "app.jar"]
+```
+- `builder` → `실행 환경` 단계로 구성된 멀티 스테이지 빌드를 사용함, 최종 빌드된 이미지에는 애플리케이션 실행에 필요한 최소한의 이미지만 포함됨
+- JDK 대신 JRE 이미지를 사용해 최종 이미지 용량을 줄였음
+- `addgroup`,`adduser`로 새로운 사용자를 생성해서 권한을 최소화 해서 보안성을 챙김
+- `--mount=type=cache` 빌드할 때 매번 다시 다운로드 하던걸, 빌드 간에 공유해서 빌드 타임을 줄였음
+
+#### AI DockerFile 
+```Dockerfile
+# 1. 의존성 설치를 위한 빌더 단계
+# 경량화 버전인 slim을 사용해 이미지 용량을 줄임  
+FROM python:3.10-slim AS builder
+
+WORKDIR /build
+
+# 빌드에 필요한 도구 설치
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential gcc && \
+    rm -rf /var/lib/apt/lists/*
+
+# pip 캐시 마운트 활용
+COPY requirements.txt .
+RUN --mount=type=cache,target=/root/.cache/pip \
+    pip install --user --no-cache-dir -r requirements.txt
+
+
+# 2. 최종 실행 환경 (Runtime 전용)
+# GPU 사용 시: nvidia/cuda:12.1.0-base-ubuntu22.04 등 사용
+FROM python:3.10-slim
+
+# 환경 변수 설정: 파이썬 출력 최적화 및 바이트코드 생성 방지
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PATH="/home/appuser/.local/bin:${PATH}"
+
+WORKDIR /app
+
+# 보안을 위해 비루트(Non-root) 사용자 생성
+RUN useradd -m appuser
+USER appuser
+
+# 빌더 단계에서 설치된 패키지만 복사
+COPY --from=builder /root/.local /home/appuser/.local
+
+# 모델 가중치와 소스 코드 복사
+# 가중치가 매우 크다면 이 부분에서 레이어 분리가 중요함
+COPY ./models ./models
+COPY ./src ./src
+
+EXPOSE 8000
+
+# 서비스 실행 (예: FastAPI, Gunicorn)
+CMD ["python", "src/main.py"]
+```
+- `builder` → `실행환경` 2단계의 멀티 스테이지로 
+- `python:3.x-slim` 이미지를 사용해 용량을 줄였음 하지만, GPU(CUDA) 필요 시 `nvidia/cuda` 이미지를 사용해야함
+- AI 모델 파일(`.bin`, `.pth`, `.safetensors`)은 크기가 매우 크고 코드 변화가 적음, 반면 소스 코드는 수정이 잦으므로 COPY시  변동성이 적은 모델을 소스 코드보다 먼저 복사하여 도커 캐시를 최대한 활용함
+- `--mount=type=cache,target=/root/.cache/pip`를 사용하면 도커가 호스트의 pip 캐시를 재사용하여 빌드 속도를 빠르게함
+
 
 ## 배포 전략
 
