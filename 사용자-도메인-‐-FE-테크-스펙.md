@@ -1,5 +1,5 @@
-# 사용자 도메인 - FE 테크스펙
-- [notion 링크(위키 내용과 동일)](https://www.notion.so/FE-2e7db125a4f0806788d1c6ddeb14d70d)
+
+### [📄 notion에서 보기](https://www.notion.so/FE-2e7db125a4f0806788d1c6ddeb14d70d)
 # **배경 (Background)**
 
 - **프로젝트 목표 (Objective):** 서비스 이용에 필요한 사용자 로그인, 약관 동의, 회원가입, 사용자 정보 등록/수정, 회원 탈퇴를 일관되고 직관적인 흐름으로 구성해 사용자 경험을 향상시키고, 서비스 접근성을 극대화
