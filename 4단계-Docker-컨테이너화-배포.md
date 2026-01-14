@@ -18,6 +18,7 @@
 - [Docker Image Registry](#docker-image-registry)
   * [상황](#상황)
   * [레지스트리 비교](#레지스트리-비교)
+- [GCP 아키텍처](#gcp-아키텍처)
 - [컨테이너 관리 전략](#컨테이너-관리-전략)
   * [태깅 전략이 필요한 이유](#태깅-전략이-필요한-이유)
   * [태깅 전략 종류](#태깅-전략-종류)
@@ -638,6 +639,30 @@ EC2 OS 레벨에 직접 설치해 운영하면 다음과 같은 리스크가 발
   - 이러한 장애 발생 시 빠르게 복구하기가 목표인데, Harbor의 데이터(Docker Image)까지 얽혀 복구 시나리오가 복잡해짐
 
 따라서 NAT Instance는 언제든 버리고 새로 띄울 수 있도록 Stateless하게, 레지스트리는 데이터 중심으로 가는 게 좋겠다고 판단함
+
+<br>
+<br>
+<br>
+
+## GCP 아키텍처
+
+<img width="1000" alt="image" src="https://github.com/user-attachments/assets/2c29df4a-c63b-4102-8f51-5c7df2c19683" />
+
+### GCP는 Cloud NAT(NAT Gateway)
+
+- 댕동여지도의 AI Orchestraor는 외부 API와 통신해야하며, 배포를 위해서 외부와 통신해야할일이 잦음
+- GCP는 비용적인 측면에서 Cloud NAT이 인스턴스를 사용하는 NAT Gateway 방식보다 저렴하고 가용성 높고 빠른 네트워크 속도를 제공해주기 때문에 Cloud NAT을 사용하기로함
+    - NAT Instance(e2-micro) 비용 : $ 0.010745715/hr → $ 7.7369148
+    - Cloud NAT : $0.014/hr( 연결된 VM 개수당), 공인 IP 0.005/hr, 네트워크 비용(200GB까지 무료) → $3.024 + $3.6 + 0 = $6.624
+
+### 컨테이너화
+
+- vLLM과 AI 모델
+    - 서버에 직접 설치할 경우, CUDA 버전 하나만 틀려도 모델이 작동하지 않음
+    - 도커를 쓰면 vLLM 실행에 필요한 최적의 환경을 이미지로 구축하여 GPU 드라이버와의 호환성 문제를 한 번에 해결할 수 있음
+    - 각 모델마다 필요로하는 버전이 다를 수 있고 도커를 통해서 쉽게 관리할 수 있음
+- AI orchestrator
+    - 특정 시간에 사용자가 몰려 요청이 폭주할 경우, Orchestrator 자체가 병목 지점(Bottleneck)이 될 수 있음 컨테이너를 이용해 동일한 Orchestrator를 여러 개 즉시 띄워 부하를 분산시킬 수 있음
 
 <br>
 <br>
