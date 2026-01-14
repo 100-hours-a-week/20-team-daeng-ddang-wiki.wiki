@@ -749,7 +749,23 @@ Virtual Thread는 생성·전환 비용이 매우 낮아 수만~수십만 개의
 
 **결론**:
 
-Spring WebSocket + STOMP 조합으로 위치/블록 상태 실시간 처리를 구현
+댕동여지도의 서비스 특성은 다음과 같다
+- 산책 중 사용자의 위치가 **초 단위로 갱신**
+- 블록 점유/탈취 이벤트가 **즉시 주변 사용자에게 전파**
+- 서버 → 클라이언트 **푸시 기반 업데이트가 핵심**
+- 단순 조회가 아니라 **상태 변화 중심 이벤트 스트림**
+
+Spring WebSocket + STOMP 조합으로 다음과 같은 효과를 기대할 수 있어 사용한다.
+
+- **지속 연결**
+   - 산책 시작부터 종료까지 하나의 연결 유지
+   - 위치/상태 이벤트를 매번 HTTP 요청으로 보낼 필요 없음
+- **양방향 통신**
+   - 클라이언트 → 서버: 위치 전송, 점유 요청
+   - 서버 → 클라이언트: 블록 점유 결과, 주변 상태 변경 알림
+- **이벤트 기반 구조**
+   - “변화가 있을 때만 전송”
+   - 불필요한 폴링 제거 → 네트워크·서버 부하 감소
 
 ---
 
@@ -922,23 +938,9 @@ public interface BlockMapper {
 
 ---
 
-## 9. 테스트 라이브러리
+## 9. 기타 핵심 Spring 라이브러리
 
-### spring-boot-starter-test
-
-**spring-boot-starter-test에 포함된 것들**:
-
-- JUnit 5 (Jupiter)
-- Mockito
-- AssertJ
-- Spring Test & Spring Boot Test
-- 기타 유용한 테스트 라이브러리
-
----
-
-## 10. 기타 핵심 Spring 라이브러리
-
-### 10.1 Bean Validation
+### 9.1 Bean Validation
 
 ```java
 public class CreateWalkRequest {
@@ -964,7 +966,7 @@ public ResponseEntity<Walk> createWalk(
 
 라이브러리: `spring-boot-starter-validation`
 
-### 10.2 로깅
+### 9.2 로깅
 
 Spring Boot는 기본으로 SLF4J + Logback 포함:
 
@@ -977,5 +979,15 @@ public void someMethod() {
     log.error("데이터베이스 연결 실패", exception);
 }
 ```
+
+### 9.3 spring-boot-starter-test
+
+**spring-boot-starter-test에 포함된 것들**:
+
+- JUnit 5 (Jupiter)
+- Mockito
+- AssertJ
+- Spring Test & Spring Boot Test
+- 기타 유용한 테스트 라이브러리
 
 ---
