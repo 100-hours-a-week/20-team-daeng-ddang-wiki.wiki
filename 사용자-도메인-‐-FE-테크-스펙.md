@@ -30,7 +30,7 @@
 - **프레임워크/라이브러리:** React + Next.js
 - **인증 방식:** 카카오 OAuth
 - **상태 관리:** Zustand (userStore, authStore)
-- **데이터 캐싱:** React Query (사용자 정보 조회)
+- **데이터 fetching:** Tanstack Query (사용자 정보 조회)
 - **폼 처리:** React Hook Form
 - **스타일링:** Emotion
 - **렌더링 전략:**
