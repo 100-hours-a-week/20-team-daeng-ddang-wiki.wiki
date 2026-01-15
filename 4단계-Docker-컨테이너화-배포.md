@@ -388,8 +388,7 @@ Docker는 **환경 일관성뿐 아니라, Auto Scaling 환경에서 애플리�
 
 # 3. 아키텍처 (AWS + GCP)
 
-<img width="1000" alt="image" src="https://github.com/user-attachments/assets/b90083d5-dfd7-4aca-aba3-97852620b343" />
-
+<img width="1000" alt="image" src="https://github.com/user-attachments/assets/1f8d7540-8fd6-4224-bb04-fec1e8f6fc30" />
 
 <br>
 
