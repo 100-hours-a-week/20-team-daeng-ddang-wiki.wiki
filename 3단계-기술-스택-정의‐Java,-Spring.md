@@ -344,7 +344,7 @@ spring-boot-autoconfigure-actuator
 └── 필요한 모듈만 의존성 추가
 ```
 
-**성능 개선 지표**
+**성능 개선 지표(외부)**
 
 | 항목 | Spring Boot 3.5 | Spring Boot 4.0 | 개선율 |
 | --- | --- | --- | --- |
@@ -396,7 +396,7 @@ public class MyConfig {
 }
 ```
 
-**네이티브 이미지 성능 비교**
+**네이티브 이미지 성능 비교(외부)**
 
 | 항목 | JVM 모드 | Native 3.x | Native 4.0 | 개선율 |
 | --- | --- | --- | --- | --- |
