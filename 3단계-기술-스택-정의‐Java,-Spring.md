@@ -15,7 +15,6 @@
 | **도메인 모델링** | 매우 적합 | 보통 | 보통 | 어려움 |
 | **성능 특성** | CPU + I/O 모두 안정적 | I/O 특화 | GIL 제약 | GIL 제약 |
 | **확장성** | 매우 높음 | 높음 | 중간 | 낮음 |
-| **실무 채택률** | 매우 높음 | 높음 | 높음 | 중간 |
 | **구조 강제력** | 강함 | 약~중 | 중 | 매우 약함 |
 
 ## 1.1 Spring DI(Dependency Injection)와 AOP(Aspect-Oriented Programming)
@@ -225,7 +224,7 @@ void createWalk_트랜잭션_롤백_테스트() {
 
 ---
 
-### 1. 강한 구조화와 명확한 계층 분리
+### 1) 강한 구조화와 명확한 계층 분리
 
 Spring Boot는 애플리케이션을  
 **Controller / Service / Repository** 계층으로 명확히 분리하는 구조를 기본 전제로 한다.
@@ -239,7 +238,7 @@ Spring Boot는 애플리케이션을
 
 ---
 
-### 2. 트랜잭션 및 데이터 관리에 강점
+### 2) 트랜잭션 및 데이터 관리에 강점
 
 본 서비스에서는 산책 종료 시 다음 작업들이 하나의 논리적 단위로 처리되어야 한다.
 
@@ -253,22 +252,19 @@ Spring Boot는 다음과 같은 강점을 제공한다.
 - JPA 기반의 일관된 데이터 접근 방식
 - 트랜잭션 경계를 코드 수준에서 명확히 표현 가능
 
-이를 통해 부분 성공이나 중간 실패로 인한  
-**데이터 불일치를 구조적으로 방지할 수 있다.**
+이를 통해 부분 성공이나 중간 실패로 인한 **데이터 불일치를 구조적으로 방지할 수 있다.**
 
 ---
 
-### 3. AOP + DI를 통한 복잡한 도메인 관리
+### 3) AOP + DI를 통한 복잡한 도메인 관리
 
-#### 3.1 복잡한 도메인 로직 대응
+#### 3-1) 복잡한 도메인 로직 대응
 
 - 사용자, 산책, 기록, 영역 간 관계가 복잡
 - 여러 서비스가 동일한 도메인과 리포지토리를 공유
 
-Spring의 **DI(Dependency Injection)** 를 통해  
-의존성을 명시적으로 관리하고,  
-**AOP(Aspect-Oriented Programming)** 를 활용해 트랜잭션과 같은 횡단 관심사를  
-비즈니스 로직에서 분리했다.
+Spring의 **DI(Dependency Injection)** 를 통해 의존성을 명시적으로 관리하고,  
+**AOP(Aspect-Oriented Programming)** 를 활용해 트랜잭션과 같은 횡단 관심사를 비즈니스 로직에서 분리할 수 있다.
 
 이를 통해:
 - 핵심 도메인 로직은 “무엇을 할 것인가”에만 집중
@@ -276,7 +272,7 @@ Spring의 **DI(Dependency Injection)** 를 통해
 
 ---
 
-#### 3.2 장기 유지보수와 확장성
+#### 3-2) 장기 유지보수와 확장성
 
 V2, V3 확장 과정에서는 다음과 같은 요소들이 추가될 수 있다.
 
@@ -331,7 +327,7 @@ spring-boot-autoconfigure (단일 거대 JAR)
 └── 시작 시 전체 스캔 필요
 ```
 
-**변경 후 (Spring Boot 4.0)**
+**변경 후 (Spring Boot 4.0.X)**
 
 ```
 spring-boot-autoconfigure-web (모듈화)
@@ -569,6 +565,13 @@ public class ClientConfig {
 - 타입 안전성 보장
 - OpenAPI 스펙과 일관성 유지
 
+### 2.3 Spring 4.0.1 선택 이유
+- 자동 설정 모듈화: WebSocket·Redis·JPA만 사용 → 불필요한 클래스 로딩 제거로 메모리 사용량 감소
+- 연결 수 증가에 유리: 지속 연결(WebSocket) 중심 서비스에서 유휴 메모리·초기화 비용 최소화
+- API 확장 안정성: v1(DAU 100) → v2(DAU 1700) 확장 시 API 버전 충돌·계약 오류 방지
+- 런타임 안정성: Null 안전성(JSpecify)으로 실시간·비동기 코드에서 NPE 사전 차단
+- 컨테이너 친화적: 이미지 크기·시작 시간 감소 → 오토스케일링, 재시작 비용 감소
+
 ---
 
 ## 3. Java 버전 선택: 17 vs 21 vs 25
@@ -628,7 +631,8 @@ Virtual Thread는 생성·전환 비용이 매우 낮아 수만~수십만 개의
 | **평균 지연 시간** | 121ms | 118ms | 미미한 개선 (2.5%) |
 | **CPU 사용률** | 94% | 93% | 거의 동일 |
 
-**결론**: Virtual Threads는 **I/O 바운드 작업에서 극적인 성능 향상**, CPU 바운드에서는 유사한 성능 유지
+**결론**: 
+- Virtual Threads는 **I/O 바운드 작업에서 극적인 성능 향상**, CPU 바운드에서는 유사한 성능 유지
 
 ### 주의사항
 
@@ -638,7 +642,7 @@ Virtual Thread는 생성·전환 비용이 매우 낮아 수만~수십만 개의
 
 ---
 
-### 3.3 GC(Garbage Collector)와 Virtual Threads
+### 3.3 GC(Garbage Collector)
 
 ### Java 21 Generational ZGC 성능
 
@@ -670,32 +674,19 @@ Virtual Thread는 생성·전환 비용이 매우 낮아 수만~수십만 개의
 - **고동시성 (수만 동시 연결)**: ZGC + Virtual Threads
 
 ---
+**ZGC?**
+- ZGC : 
+  - 초저지연을 목표로 설계된 완전한 동시 GC
+  - 애플리케이션이 실행되는 동안 새로운 객체를 할당, 도달할 수 없는 객체를 스캔하고 힙을 압축하는 등의 작업을 수행
+  - 애플리케이션이 사용할 수 있는 CPU 리소스를 ZGC가 사용해 애플리에이션 처리량이 줄어듬
+  - 모든 객체를 구분하지 않고 함께 저장해 각 GC 주기에 모든 객체를 수집한다는 단점
 
-### Virtual Threads + GC 조합 성능
 
-**시나리오: 10,000 동시 HTTP 요청 처리**
-
-| 조합 | 평균 지연 | P99 지연 | 메모리 | GC 시간 | 총평 |
-| --- | --- | --- | --- | --- | --- |
-| **Platform + G1** | 450ms | 1,200ms | 2.5GB | 12% | 기준선 |
-| **Platform + ZGC** | 430ms | 180ms | 2.8GB | 5% | 지연 개선 |
-| **Virtual + G1** | 320ms | 800ms | 1.5GB | 8% | 메모리 효율 |
-| **Virtual + ZGC** | 310ms | 95ms | 1.6GB | 3% | 최적 조합 |
-
-**Virtual Threads가 GC에 미치는 영향**
-
-| 항목 | Platform Threads | Virtual Threads | 이유 |
-| --- | --- | --- | --- |
-| **객체 생성 빈도** | 높음 | 매우 높음 | 스레드 자체가 경량 객체 |
-| **Young Gen 압력** | 중간 | 높음 | 많은 단기 객체 |
-| **GC 빈도** | 보통 | 증가 | 더 많은 Minor GC |
-| **GC 정지 영향** | 전체 스레드 | 차단되지 않음 | Virtual Thread는 GC 중에도 양보 |
-| **메모리 효율** | 낮음 (스레드당 1MB) | 높음 (스레드당 KB) | 전체 힙 사용량 감소 |
-
-**핵심 차이점**
-
-- Platform Threads: GC 정지 시 모든 스레드 중단 → 전체 애플리케이션 지연 증가
-- Virtual Threads: GC 정지 시에도 스레드 스케줄링 유연 → 일부 작업은 계속 진행
+- Generational ZGC
+  - Heap을 Young / Old 두 세대로 나눔
+    - 객체가 처음 할당 -> Young Generation에 배치 -> 높은 빈도의 GC
+    - 객체가 오래 지속 -> Old Generation으로 승격 -> 낮은 빈도의 GC
+  - 이로 인해 불필요한 전체 힙 스캔을 제거하고 GC 빈도 및 CPU 사용량이 대폭 감소
 
 ---
 
@@ -703,10 +694,32 @@ Virtual Thread는 생성·전환 비용이 매우 낮아 수만~수십만 개의
 
 **Java 21 + Spring Boot 4.0.1**
 
-- 검증된 안정성
-- Virtual Threads로 I/O 성능 혁신
-- Generational ZGC로 GC 성능 최적화
-- Java 25 생태계 호환성 미검증
+- **실시간·고동시성 서비스에 적합한 런타임 기준선**
+    - 산책 중 위치 업데이트, 블록 점유 이벤트 등으로 **동시에 많은 연결을 장시간 유지**하는 서비스 특성상 스레드 모델과 GC는 서비스 품질에 직접적인 영향을 미침
+
+
+- **Virtual Threads를 통한 I/O 바운드 처리 효율 극대화**
+    - 댕동여지도는 WebSocket 기반으로
+        - 위치 전송
+        - 상태 변경 이벤트
+        - 블록 점유 요청
+          등 **네트워크 I/O 중심 작업이 지속적으로 발생**
+    - Virtual Threads는
+        - 스레드 생성/전환 비용을 최소화하고
+        - 동시 연결 수 증가 시에도 서버 자원 소모를 선형적으로 억제
+    - “동시 사용자 증가 → 스레드 고갈” 문제를 구조적으로 완화
+
+
+- **Generational ZGC를 통한 지연 시간 안정성 확보**
+    - 실시간 서비스 특성상 GC로 인한 짧은 지연도 UX에 직접적인 영향
+    - Generational ZGC는 초저지연(<1ms) 특성을 유지하면서 WebSocket 메시지, 세션 객체 등 **단명 객체가 많은 워크로드**에 최적화
+    - 산책 중 위치/상태 이벤트 처리 시 **지연 시간 변동 폭을 최소화**
+
+
+- **Spring Boot 4.0.1 선택 이유**
+    - 신규 프로젝트 기준선으로 설계된 버전
+    - 자동 설정 모듈화, AOT/GraalVM 친화 구조로 **컨테이너 기반 배포 및 장기 유지에 유리**
+    - Java 21을 전제로 한 런타임·빌드 최적화가 자연스럽게 적용됨
 
 ---
 
@@ -726,16 +739,16 @@ Virtual Thread는 생성·전환 비용이 매우 낮아 수만~수십만 개의
 
 ### 5.1 기술 비교 표
 
-| 기술 | WebSocket (STOMP) | HTTP Polling | Long Polling | SSE | RSocket |
-| --- | --- | --- | --- | --- | --- |
-| 통신 방향 | 양방향 | 클라이언트 → 서버 | 클라이언트 → 서버 | 서버 → 클라이언트 | 양방향 |
-| 연결 방식 | 지속 연결 | 매 요청마다 | 요청 유지 후 응답 | 지속 연결 | 지속 연결 (프레임 기반) |
-| 이벤트 빈도 적합 | 높음 (초당 여러 번) | 낮음 | 중간 | 중간 | 높음 |
-| 프로토콜 | WS + STOMP pub/sub | HTTP | HTTP | HTTP | TCP/WS + RSocket |
-| Spring 지원 | `spring-websocket` + `spring-messaging` | `spring-web` | `spring-web` | `SseEmitter` | WebFlux + RSocket |
-| 브라우저 호환성 | 매우 좋음 (SockJS 폴백) | 100% | 100% | 좋음 | 브라우저는 WebSocket 위 필요 |
-| 구현 난이도 | 중간 | 낮음 | 중간 | 중간 | 높음 |
-| 네트워크 효율 | 효율적 (단일 연결) | 비효율 (매 요청마다 오버헤드) | 상대적 비효율 | 효율적 | 매우 효율적 |
+| 기술 | WebSocket (STOMP) | HTTP Polling | Long Polling | SSE |
+| --- | --- | --- | --- | --- |
+| 통신 방향 | 양방향 | 클라이언트 → 서버 | 클라이언트 → 서버 | 서버 → 클라이언트 |
+| 연결 방식 | 지속 연결 | 매 요청마다 | 요청 유지 후 응답 | 지속 연결 |
+| 이벤트 빈도 적합 | 높음 (초당 여러 번) | 낮음 | 중간 | 중간 |
+| 프로토콜 | WS + STOMP pub/sub | HTTP | HTTP | HTTP |
+| Spring 지원 | `spring-websocket` + `spring-messaging` | `spring-web` | `spring-web` | `SseEmitter` |
+| 브라우저 호환성 | 매우 좋음 (SockJS 폴백) | 100% | 100% | 좋음 |
+| 구현 난이도 | 중간 | 낮음 | 중간 | 중간 |
+| 네트워크 효율 | 효율적 (단일 연결) | 비효율 (매 요청마다 오버헤드) | 상대적 비효율 | 효율적 |
 
 ### 5.2 프로젝트 요구사항별 선택
 
@@ -795,24 +808,24 @@ Spring WebSocket + STOMP 조합으로 다음과 같은 효과를 기대할 수 �
 
 ### 7.1 비교 표
 
-| 항목 | Spring MVC (`starter-web`) | Spring WebFlux (`starter-webflux`) | RSocket |
-| --- | --- | --- | --- |
-| 프로그래밍 모델 | 블로킹, 스레드당 요청 1개 | 논블로킹, 이벤트 루프 | 메시지 기반 양방향 |
-| 코드 스타일 | 전통적 @RestController, Service | 리액티브 체인 (Mono/Flux) | 선언형 메시지 핸들러 |
-| 학습 난도 | 낮음 (익숙함) | 높음 (리액티브 개념) | 높음 (프로토콜 학습 필요) |
-| Virtual Threads 궁합 | 매우 좋음 (블로킹을 싸게 만듦) | 장점이 일부 중복됨 | 불필요함 |
-| WebSocket 지원 | STOMP, SockJS, 핸들러 (충분) | WebFlux WebSocket/RSocket | 네이티브 RSocket 지원 |
-| 생태계 | 가장 넓음 (대부분 라이브러리 지원) | 점점 성장 중 | 특수 사용 사례 |
+| 항목 | Spring MVC (`starter-web`) | Spring WebFlux (`starter-webflux`) |
+| --- | --- | --- |
+| 프로그래밍 모델 | 블로킹, 스레드당 요청 1개 | 논블로킹, 이벤트 루프 |
+| 코드 스타일 | 전통적 @RestController, Service | 리액티브 체인 (Mono/Flux) |
+| 학습 난도 | 낮음 (익숙함) | 높음 (리액티브 개념) |
+| Virtual Threads 궁합 | 매우 좋음 (블로킹을 싸게 만듦) | 장점이 일부 중복됨 |
+| WebSocket 지원 | STOMP, SockJS, 핸들러 (충분) | WebFlux WebSocket/RSocket |
+| 생태계 | 가장 넓음 (대부분 라이브러리 지원) | 점점 성장 중 |
 
 ### 7.2 고동시성 성능 비교
 
-| 시나리오 | MVC + Virtual Threads | WebFlux | RSocket |
-| --- | --- | --- | --- |
-| 10,000 동시 HTTP 요청 | 매우 효율적 | 동등 | 더 효율적 |
-| I/O 바운드 작업 | 뛰어남 | 뛰어남 | 최고 |
-| CPU 바운드 작업 | 뛰어남 | 보통 | 보통 |
-| 메모리 사용 | 낮음 (가상 스레드) | 낮음 | 낮음 |
-| 학습곡선 | 낮음 | 높음 | 높음 |
+| 시나리오 | MVC + Virtual Threads | WebFlux |
+| --- | --- | --- |
+| 10,000 동시 HTTP 요청 | 매우 효율적 | 동등 |
+| I/O 바운드 작업 | 뛰어남 | 뛰어남 |
+| CPU 바운드 작업 | 뛰어남 | 보통 |
+| 메모리 사용 | 낮음 (가상 스레드) | 낮음 |
+| 학습곡선 | 낮음 | 높음 |
 
 ### 7.3 이 프로젝트 선택
 
@@ -821,7 +834,7 @@ Spring WebSocket + STOMP 조합으로 다음과 같은 효과를 기대할 수 �
 이유:
 
 1. Java 21 Virtual Threads를 사용할 때, "블로킹 MVC + 가상 스레드" 조합이 이미 고동시성 문제를 해결(Netflix 경우도 WebFlux -> MVC + Virtual Thread로 전환)
-2. WebFlux의 복잡도를 감수할 이유가 아직 없음
+2. WebFlux의 복잡도를 감수할 이유가 없음
 3. 기존 Spring 생태계 (JPA, Security 등)와 좋은 호환성
 
 ---
@@ -915,9 +928,9 @@ public interface BlockMapper {
 </select>
 ```
 
-### 8.5 이 프로젝트에서 어떤 기술을 쓸까?
+### 8.5 결론
 
-이 프로젝트 특성을 다시 정리하면:
+프로젝트 특성 정리
 
 - 유저, 산책 기록, 블록(타일), 랭킹 등 **명확한 도메인 개념**이 존재
 - CRUD + 조건 검색 + 랭킹/집계 정도의 **일반적인 웹 서비스 패턴**
@@ -966,6 +979,12 @@ public ResponseEntity<Walk> createWalk(
 
 라이브러리: `spring-boot-starter-validation`
 
+Bean Validation을 사용하면:
+- 입력 검증 규칙이 DTO에 선언적으로 명시되어 문서 역할을 겸함
+- 서비스 로직에서 반복적인 null/범위 체크 제거
+- 모든 요청에 대해 일관된 검증 정책 적용 가능
+
+
 ### 9.2 로깅
 
 Spring Boot는 기본으로 SLF4J + Logback 포함:
@@ -980,6 +999,10 @@ public void someMethod() {
 }
 ```
 
+SLF4J + Logback 사용시:
+- 구현체와 API를 분리해 향후 로깅 전략 변경이 용이
+- 로그 레벨 기반으로 운영/개발 환경 분리 가능
+
 ### 9.3 spring-boot-starter-test
 
 **spring-boot-starter-test에 포함된 것들**:
@@ -989,5 +1012,10 @@ public void someMethod() {
 - AssertJ
 - Spring Test & Spring Boot Test
 - 기타 유용한 테스트 라이브러리
+
+spring-boot-starter-test를 사용하면:
+- 컨트롤러, 서비스, 리포지토리 계층을 명확히 분리해 테스트 가능
+- Mockito를 통한 의존성 격리로 도메인 로직 단위 테스트 용이
+- 트랜잭션 롤백 기반 테스트로 데이터 정합성 검증 가능
 
 ---
