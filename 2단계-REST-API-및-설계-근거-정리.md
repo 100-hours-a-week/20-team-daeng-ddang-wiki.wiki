@@ -13,7 +13,7 @@
 
 **사용 예시**
 
-- 마이페이지 조회: `GET /api/me`
+- 마이페이지 조회: `GET /api/users`
 - 랭킹 조회: `GET /api/rankings/dogs`
 
 ---
