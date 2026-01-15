@@ -30,19 +30,19 @@
 ```java
 @Service
 public class WalkService {
-    private final UserRepository userRepository;
+  private final UserRepository userRepository;
 
-    public WalkService(
-        UserRepository userRepository
-    ) {
-        this.userRepository = userRepository;
-    }
+  public WalkService(
+          UserRepository userRepository
+  ) {
+    this.userRepository = userRepository;
+  }
 
-    public User findUser(Long userId) {
-        
-        return userRepository.findById(userId)
-                .orElseThrow(() -> new UserNotFoundException(userId));
-    }
+  public User findUser(Long userId) {
+
+    return userRepository.findById(userId)
+            .orElseThrow(() -> new UserNotFoundException(userId));
+  }
 }
 ```
 **테스트 예시**
@@ -50,26 +50,26 @@ public class WalkService {
 ```java
 @Test
 void createWalk_성공() {
-    // given
-    User user = User.builder().id(1L).name("홍길동").build();
-    WalkRepository mockWalkRepo = mock(WalkRepository.class);
-    UserRepository mockUserRepo = mock(UserRepository.class);
-    NotificationService mockNotification = mock(NotificationService.class);
+  // given
+  User user = User.builder().id(1L).name("홍길동").build();
+  WalkRepository mockWalkRepo = mock(WalkRepository.class);
+  UserRepository mockUserRepo = mock(UserRepository.class);
+  NotificationService mockNotification = mock(NotificationService.class);
 
-    when(mockUserRepo.findById(1L)).thenReturn(Optional.of(user));
-    when(mockWalkRepo.save(any(Walk.class))).thenAnswer(i -> i.getArgument(0));
+  when(mockUserRepo.findById(1L)).thenReturn(Optional.of(user));
+  when(mockWalkRepo.save(any(Walk.class))).thenAnswer(i -> i.getArgument(0));
 
-    // when
-    WalkService service = new WalkService(
-        mockWalkRepo,
-        mockUserRepo,
-        mockNotification
-    );
-    Walk result = service.createWalk(1L, new WalkRequest());
+  // when
+  WalkService service = new WalkService(
+          mockWalkRepo,
+          mockUserRepo,
+          mockNotification
+  );
+  Walk result = service.createWalk(1L, new WalkRequest());
 
-    // then
-    assertNotNull(result);
-    verify(mockNotification, times(1)).sendWalkStartNotification(any(), any());
+  // then
+  assertNotNull(result);
+  verify(mockNotification, times(1)).sendWalkStartNotification(any(), any());
 }
 ```
 
@@ -91,6 +91,8 @@ void createWalk_성공() {
 - **테스트 용이성**: 생성자로 Mock 객체 주입 가능
 - **명시성**: 의존성이 생성자에 명확히 드러남
 - **컴파일 타임 안전성**: 순환 참조 조기 발견
+- 코드의 재사용성 및 유연성이 높아짐
+- 객체간의 결합도가 낮아져 한 클래스 수정시 다른 클래스의 영향이 적음
 ---
 
 ### 1.1.2 AOP(Aspect-Oriented Programming) 비교
@@ -104,18 +106,18 @@ void createWalk_성공() {
 @Transactional
 public class WalkService {
 
-    // 메서드 실행 전후로 자동으로 트랜잭션 시작/커밋/롤백
-    public Walk createWalk(Long userId, WalkRequest request) {
-        User user = userRepository.findById(userId)
+  // 메서드 실행 전후로 자동으로 트랜잭션 시작/커밋/롤백
+  public Walk createWalk(Long userId, WalkRequest request) {
+    User user = userRepository.findById(userId)
             .orElseThrow(() -> new UserNotFoundException(userId));
 
-        Walk walk = Walk.create(user, request);
-        Walk savedWalk = walkRepository.save(walk);
+    Walk walk = Walk.create(user, request);
+    Walk savedWalk = walkRepository.save(walk);
 
-        // 예외 발생 시 자동 롤백
-        notificationService.sendWalkStartNotification(user, savedWalk);
-        return savedWalk;
-    }
+    // 예외 발생 시 자동 롤백
+    notificationService.sendWalkStartNotification(user, savedWalk);
+    return savedWalk;
+  }
 }
 ```
 
@@ -126,18 +128,18 @@ public class WalkService {
 @Component
 public class LoggingAspect {
 
-    @Around("@annotation(org.springframework.web.bind.annotation.GetMapping)")
-    public Object logExecutionTime(ProceedingJoinPoint joinPoint) throws Throwable {
-        long start = System.currentTimeMillis();
+  @Around("@annotation(org.springframework.web.bind.annotation.GetMapping)")
+  public Object logExecutionTime(ProceedingJoinPoint joinPoint) throws Throwable {
+    long start = System.currentTimeMillis();
 
-        Object result = joinPoint.proceed();
+    Object result = joinPoint.proceed();
 
-        long executionTime = System.currentTimeMillis() - start;
-        log.info("{} executed in {} ms",
+    long executionTime = System.currentTimeMillis() - start;
+    log.info("{} executed in {} ms",
             joinPoint.getSignature().getName(), executionTime);
 
-        return result;
-    }
+    return result;
+  }
 }
 ```
 ---
@@ -182,17 +184,17 @@ public class LoggingAspect {
 ```java
 @Test
 void createWalk_트랜잭션_롤백_테스트() {
-    // Mock 객체 주입으로 단위 테스트 쉬움
-    WalkService service = new WalkService(
-        mockWalkRepo,
-        mockUserRepo,
-        mockNotification
-    );
+  // Mock 객체 주입으로 단위 테스트 쉬움
+  WalkService service = new WalkService(
+          mockWalkRepo,
+          mockUserRepo,
+          mockNotification
+  );
 
-    // @Transactional 덕분에 자동 롤백
-    assertThrows(RuntimeException.class, () -> {
-        service.createWalk(999L, new WalkRequest());
-    });
+  // @Transactional 덕분에 자동 롤백
+  assertThrows(RuntimeException.class, () -> {
+    service.createWalk(999L, new WalkRequest());
+  });
 }
 ```
 
@@ -219,7 +221,7 @@ void createWalk_트랜잭션_롤백_테스트() {
 ### 결론: Spring Boot가 본 프로젝트에 적합한 이유
 
 **사용자 · 산책 · 기록 · 영역** 등 다수의 도메인 엔티티가 긴밀하게 연결된 구조를 가진 서비스
-이에 따라 데이터 정합성과 트랜잭션 관리가 중요하며, V2, V3 단계의 기능 확장과 장기적인 유지보수를 고려한 구조적 안정성이 요구된다. 
+이에 따라 데이터 정합성과 트랜잭션 관리가 중요하며, V2, V3 단계의 기능 확장과 장기적인 유지보수를 고려한 구조적 안정성이 요구된다.
 이러한 요구사항을 충족하기 위해 **Spring Boot**를 메인 백엔드 프레임워크로 선택
 
 ---
@@ -365,15 +367,15 @@ spring-boot-autoconfigure-actuator
 @Configuration
 @ImportRuntimeHints(MyHints.class)
 public class MyConfig {
-    // ...
+  // ...
 }
 
 class MyHints implements RuntimeHintsRegistrar {
-    @Override
-    public void registerHints(RuntimeHints hints, ClassLoader classLoader) {
-        hints.reflection().registerType(MyClass.class,
-                MemberCategory.INVOKE_DECLARED_CONSTRUCTORS);
-    }
+  @Override
+  public void registerHints(RuntimeHints hints, ClassLoader classLoader) {
+    hints.reflection().registerType(MyClass.class,
+            MemberCategory.INVOKE_DECLARED_CONSTRUCTORS);
+  }
 }
 ```
 
@@ -383,10 +385,10 @@ class MyHints implements RuntimeHintsRegistrar {
 // 자동으로 AOT 메타데이터 생성
 @Configuration
 public class MyConfig {
-    @Bean
-    public MyService myService() {
-        return new MyService(); // 자동으로 네이티브 힌트 생성
-    }
+  @Bean
+  public MyService myService() {
+    return new MyService(); // 자동으로 네이티브 힌트 생성
+  }
 }
 ```
 
@@ -413,18 +415,18 @@ public class MyConfig {
 
 ```java
 public class UserService {
-    // null 가능 여부가 불명확
-    public User findUser(String id) {
-        return userRepository.findById(id).orElse(null);
-    }
+  // null 가능 여부가 불명확
+  public User findUser(String id) {
+    return userRepository.findById(id).orElse(null);
+  }
 
-    public void updateUser(User user) {
-        // user가 null인지 런타임에만 확인 가능
-        if (user == null) {
-            throw new IllegalArgumentException();
-        }
-        userRepository.save(user);
+  public void updateUser(User user) {
+    // user가 null인지 런타임에만 확인 가능
+    if (user == null) {
+      throw new IllegalArgumentException();
     }
+    userRepository.save(user);
+  }
 }
 ```
 
@@ -435,15 +437,15 @@ import org.jspecify.annotations.Nullable;
 import org.jspecify.annotations.NonNull;
 
 public class UserService {
-    // 컴파일 시점에 null 가능성 명시
-    public @Nullable User findUser(@NonNull String id) {
-        return userRepository.findById(id).orElse(null);
-    }
+  // 컴파일 시점에 null 가능성 명시
+  public @Nullable User findUser(@NonNull String id) {
+    return userRepository.findById(id).orElse(null);
+  }
 
-    public void updateUser(@NonNull User user) {
-        // IDE와 컴파일러가 null 체크 강제
-        userRepository.save(user);
-    }
+  public void updateUser(@NonNull User user) {
+    // IDE와 컴파일러가 null 체크 강제
+    userRepository.save(user);
+  }
 }
 ```
 
@@ -462,15 +464,15 @@ public class UserService {
 ```java
 @RestController
 public class UserController {
-    @GetMapping("/api/v1/users/{id}")
-    public UserV1 getUserV1(@PathVariable String id) {
-        return userService.findUserV1(id);
-    }
+  @GetMapping("/api/v1/users/{id}")
+  public UserV1 getUserV1(@PathVariable String id) {
+    return userService.findUserV1(id);
+  }
 
-    @GetMapping("/api/v2/users/{id}")
-    public UserV2 getUserV2(@PathVariable String id) {
-        return userService.findUserV2(id);
-    }
+  @GetMapping("/api/v2/users/{id}")
+  public UserV2 getUserV2(@PathVariable String id) {
+    return userService.findUserV2(id);
+  }
 }
 ```
 
@@ -481,17 +483,17 @@ public class UserController {
 @RequestMapping("/api/users")
 public class UserController {
 
-    @GetMapping("/{id}")
-    @ApiVersion("1")
-    public UserV1 getUserV1(@PathVariable String id) {
-        return userService.findUserV1(id);
-    }
+  @GetMapping("/{id}")
+  @ApiVersion("1")
+  public UserV1 getUserV1(@PathVariable String id) {
+    return userService.findUserV1(id);
+  }
 
-    @GetMapping("/{id}")
-    @ApiVersion("2")
-    public UserV2 getUserV2(@PathVariable String id) {
-        return userService.findUserV2(id);
-    }
+  @GetMapping("/{id}")
+  @ApiVersion("2")
+  public UserV2 getUserV2(@PathVariable String id) {
+    return userService.findUserV2(id);
+  }
 }
 
 // 호출 방법
@@ -509,26 +511,26 @@ public class UserController {
 ```java
 @Service
 public class UserClient {
-    private final RestTemplate restTemplate;
+  private final RestTemplate restTemplate;
 
-    public UserClient(RestTemplateBuilder builder) {
-        this.restTemplate = builder.build();
-    }
+  public UserClient(RestTemplateBuilder builder) {
+    this.restTemplate = builder.build();
+  }
 
-    public User getUser(String id) {
-        return restTemplate.getForObject(
-                "<https://api.example.com/users/>" + id,
-                User.class
-        );
-    }
+  public User getUser(String id) {
+    return restTemplate.getForObject(
+            "<https://api.example.com/users/>" + id,
+            User.class
+    );
+  }
 
-    public void createUser(User user) {
-        restTemplate.postForObject(
-                "<https://api.example.com/users>",
-                user,
-                Void.class
-        );
-    }
+  public void createUser(User user) {
+    restTemplate.postForObject(
+            "<https://api.example.com/users>",
+            user,
+            Void.class
+    );
+  }
 }
 ```
 
@@ -539,23 +541,23 @@ public class UserClient {
 @HttpExchange("<https://api.example.com>")
 public interface UserClient {
 
-    @GetExchange("/users/{id}")
-    User getUser(@PathVariable String id);
+  @GetExchange("/users/{id}")
+  User getUser(@PathVariable String id);
 
-    @PostExchange("/users")
-    void createUser(@RequestBody User user);
+  @PostExchange("/users")
+  void createUser(@RequestBody User user);
 
-    @DeleteExchange("/users/{id}")
-    void deleteUser(@PathVariable String id);
+  @DeleteExchange("/users/{id}")
+  void deleteUser(@PathVariable String id);
 }
 
 // 자동 구성으로 빈 등록
 @Configuration
 public class ClientConfig {
-    @Bean
-    public UserClient userClient(HttpServiceProxyFactory factory) {
-        return factory.createClient(UserClient.class);
-    }
+  @Bean
+  public UserClient userClient(HttpServiceProxyFactory factory) {
+    return factory.createClient(UserClient.class);
+  }
 }
 ```
 
@@ -586,14 +588,6 @@ public class ClientConfig {
 | **GC** | G1, ZGC | Generational ZGC | ZGC + Gen Shenandoah |
 | **성숙도** | 매우 높음 | 높음 | 중간 |
 | **Spring Boot 4.0** | 가능 | 권장 | 최적 |
-
-### Java 버전별 주요 GC 전략
-
-| Java | 주요 GC | 특징 | 권장 사용 사례 |
-| --- | --- | --- | --- |
-| **17** | G1 GC | 균형잡힌 성능 | 일반적인 웹 애플리케이션 |
-| **21** | G1 / Generational ZGC | Ultra-low latency | 고동시성, 지연 민감 |
-| **25** | ZGC / Gen Shenandoah | 최고 성능 | 차세대 고성능 요구 |
 
 ### 3.2 Java 21을 기본 선택으로 둔 이유
 
@@ -631,7 +625,7 @@ Virtual Thread는 생성·전환 비용이 매우 낮아 수만~수십만 개의
 | **평균 지연 시간** | 121ms | 118ms | 미미한 개선 (2.5%) |
 | **CPU 사용률** | 94% | 93% | 거의 동일 |
 
-**결론**: 
+**결론**:
 - Virtual Threads는 **I/O 바운드 작업에서 극적인 성능 향상**, CPU 바운드에서는 유사한 성능 유지
 
 ### 주의사항
@@ -643,6 +637,14 @@ Virtual Thread는 생성·전환 비용이 매우 낮아 수만~수십만 개의
 ---
 
 ### 3.3 GC(Garbage Collector)
+
+### Java 버전별 주요 GC 전략
+
+| Java | 주요 GC 
+| --- | --- |
+| **17** | G1 GC |
+| **21** | G1 / Generational ZGC |
+| **25** | ZGC / Gen Shenandoah |
 
 ### Java 21 Generational ZGC 성능
 
@@ -681,12 +683,6 @@ Virtual Thread는 생성·전환 비용이 매우 낮아 수만~수십만 개의
 | **메모리 사용량** | 1.8GB | 2.0GB | G1이 10% 적음 |
 | **GC 시간** | 8% | 3% | ZGC 62% 감소 |
 
-**선택 기준**
-
-- **일반적인 웹 애플리케이션**: G1 GC (안정성, 균형)
-- **지연 시간 민감 (금융, 게임)**: ZGC (ultra-low latency)
-- **고동시성 (수만 동시 연결)**: ZGC + Virtual Threads
-
 ---
 
 ### 3.4 Java + Spring 버전 선택
@@ -694,32 +690,33 @@ Virtual Thread는 생성·전환 비용이 매우 낮아 수만~수십만 개의
 **Java 21 + Spring Boot 4.0.1**
 
 - **실시간·고동시성 서비스에 적합한 런타임 기준선**
-    - 산책 중 위치 업데이트, 블록 점유 이벤트 등으로 **동시에 많은 연결을 장시간 유지**하는 서비스 특성상 스레드 모델과 GC는 서비스 품질에 직접적인 영향을 미침
+  - 산책 중 위치 업데이트, 블록 점유 이벤트 등으로 **동시에 많은 연결을 장시간 유지**하는 서비스 특성상 스레드 모델과 GC는 서비스 품질에 직접적인 영향을 미침
 
 
 - **Virtual Threads를 통한 I/O 바운드 처리 효율 극대화**
-    - 댕동여지도는 WebSocket 기반으로
-        - 위치 전송
-        - 상태 변경 이벤트
-        - 블록 점유 요청
-          등 **네트워크 I/O 중심 작업이 지속적으로 발생**
-  
-    - Virtual Threads는
-        - 스레드 생성/전환 비용을 최소화하고
-        - 동시 연결 수 증가 시에도 서버 자원 소모를 선형적으로 억제
-    - “동시 사용자 증가 → 스레드 고갈” 문제를 구조적으로 완화
+  - 댕동여지도는 WebSocket 기반으로
+    - 위치 전송
+    - 상태 변경 이벤트
+    - 블록 점유 요청
+      등 **네트워크 I/O 중심 작업이 지속적으로 발생**
+
+  - Virtual Threads는
+    - 스레드 생성/전환 비용을 최소화하고
+    - 동시 연결 수 증가 시에도 서버 자원 소모를 선형적으로 억제
+  - “동시 사용자 증가 → 스레드 고갈” 문제를 구조적으로 완화
 
 
 - **Generational ZGC를 통한 지연 시간 안정성 확보**
-    - 실시간 서비스 특성상 GC로 인한 짧은 지연도 UX에 직접적인 영향
-    - Generational ZGC는 초저지연(<1ms) 특성을 유지하면서 WebSocket 메시지, 세션 객체 등 **단명 객체가 많은 워크로드**에 최적화
-    - 산책 중 위치/상태 이벤트 처리 시 **지연 시간 변동 폭을 최소화**
+  - 실시간 서비스 특성상 GC로 인한 짧은 지연도 UX에 직접적인 영향
+  - Generational ZGC는 초저지연(<1ms) 특성을 유지하면서 WebSocket 메시지, 세션 객체 등 **단명 객체가 많은 워크로드**에 최적화
+  - 산책 중 위치/상태 이벤트 처리 시 **지연 시간 변동 폭을 최소화**
 
 
 - **Spring Boot 4.0.1 선택 이유**
-    - 신규 프로젝트 기준선으로 설계된 버전
-    - 자동 설정 모듈화, AOT/GraalVM 친화 구조로 **컨테이너 기반 배포 및 장기 유지에 유리**
-    - Java 21을 전제로 한 런타임·빌드 최적화가 자연스럽게 적용됨
+  - 신규 프로젝트 기준선으로 설계된 버전
+  - 자동 설정 모듈화, AOT/GraalVM 친화 구조로 컨테이너 기반 배포 및 장기 유지에 유리
+  - Java 21을 전제로 한 런타임·빌드 최적화가 자연스럽게 적용됨
+  - 내장 API 버저닝 지원으로 v1 → v2 확장 시 URL/헤더 기반 버전 관리가 구조적으로 가능
 
 ---
 
@@ -727,8 +724,8 @@ Virtual Thread는 생성·전환 비용이 매우 낮아 수만~수십만 개의
 
 | 영역 | 최종 선택 | 주요 대안                      | 이 프로젝트에 적합한 이유 |
 | --- | --- |----------------------------| --- |
-| Web API | spring-boot-starter-web | WebFlux                    | REST + WebSocket 혼합 구조를 가장 무난하게 구성 가능 |
 | 실시간 통신 | Spring WebSocket + STOMP | Polling, Long Polling, SSE | pub/sub 구조를 STOMP로 표준화된 형태로 구현 가능 |
+| Web API | spring-boot-starter-web | WebFlux                    | REST + WebSocket 혼합 구조를 가장 무난하게 구성 가능 |
 | 인증/인가 | Spring Security + OAuth2 Resource Server (JWT) | 세션 기반 Security, 커스텀 필터     | REST와 WebSocket을 같은 JWT로 보호하고 stateless 설계 |
 | 데이터 접근 | Spring Data JPA | MyBatis, jOOQ              | 도메인 모델 중심 설계와 추상화된 리포지토리 구조에 적합 |
 | 테스트 | spring-boot-starter-test | JUnit/Mockito 개별 추가        | Spring 통합 테스트에 최적화된 기본 구성 |
@@ -818,12 +815,10 @@ Virtual Thread는 생성·전환 비용이 매우 낮아 수만~수십만 개의
 
 댕동여지도의 서비스 특성은 다음과 같다:
 
-- 산책 중 사용자의 위치가 **초 단위로 갱신** (초당 1~5회)[^17][^18]
+- 산책 중 사용자의 위치가 **초 단위로 갱신** (초당 1~5회)
 - 블록 점유/탈취 이벤트가 **즉시 주변 사용자에게 전파**
 - 서버 → 클라이언트 **푸시 기반 업데이트가 핵심**
 - 단순 조회가 아니라 **상태 변화 중심 이벤트 스트림**
-- **모바일 환경**에서 주로 사용 → 배터리 효율 중요[^12][^5]
-
 
 ### 5.5 Spring WebSocket + STOMP 선택 근거
 
@@ -839,13 +834,14 @@ Spring WebSocket + STOMP 조합으로 다음과 같은 효과를 기대할 수 �
 - **클라이언트 → 서버**: 위치 전송, 블록 점유 요청
 - **서버 → 클라이언트**: 블록 점유 결과, 주변 상태 변경 알림
 - **처리량 4배 향상**: HTTP Polling 950 req/s → WebSocket 3,900 req/s
----
 
 #### 3. **이벤트 기반 구조 (Event-Driven Architecture)**
 
 - "변화가 있을 때만 전송" 패러다임
 - 불필요한 폴링 제거 → **네트워크 · 서버 부하 감소**
 - **지연 시간 최소화**: 5-10ms vs Polling 수백~수천ms
+
+---
 
 ## 6. Web 레이어: Spring MVC vs Spring WebFlux
 
@@ -883,14 +879,13 @@ Spring WebSocket + STOMP 조합으로 다음과 같은 효과를 기대할 수 �
 
 --- 
 #### 결론
+- Spring WebFlux는
+  - 높은 러닝 커브
+  - 디버깅 복잡도
+  - JPA, Spring Security 등 기존 생태계와의 결합 비용을 함께 감수해야 한다.
 
-- Spring WebFlux는 여전히 강력한 대안이지만,
-    - 높은 러닝 커브
-    - 디버깅 복잡도
-    - JPA, Spring Security 등 기존 생태계와의 결합 비용을 함께 감수해야 한다.
 
-
-- 이 프로젝트에서는 **Spring MVC**가
-    - 구현 복잡도를 최소화하면서
-    - 실시간·고동시성 요구를 충분히 충족하고
-    - 장기 운영 및 유지보수 측면에서도 가장 합리적인 선택이다.
+- **Spring MVC**는
+  - 구현 복잡도를 최소화하면서
+  - 실시간·고동시성 요구를 충분히 충족하고
+  - 장기 운영 및 유지보수 측면에서도 가장 합리적인 선택이다.
