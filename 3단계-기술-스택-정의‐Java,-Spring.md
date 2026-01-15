@@ -786,14 +786,13 @@ Spring WebSocket + STOMP 조합으로 다음과 같은 효과를 기대할 수 �
 
 ### 6.1 비교 표
 
-| 항목 | Spring MVC (`starter-web`) | Spring WebFlux (`starter-webflux`) |
-| --- | --- | --- |
-| 프로그래밍 모델 | 블로킹, 스레드당 요청 1개 | 논블로킹, 이벤트 루프 |
-| 코드 스타일 | 전통적 @RestController, Service | 리액티브 체인 (Mono/Flux) |
-| 학습 난도 | 낮음 (익숙함) | 높음 (리액티브 개념) |
-| Virtual Threads 궁합 | 매우 좋음 (블로킹을 싸게 만듦) | 장점이 일부 중복됨 |
-| WebSocket 지원 | STOMP, SockJS, 핸들러 (충분) | WebFlux WebSocket/RSocket |
-| 생태계 | 가장 넓음 (대부분 라이브러리 지원) | 점점 성장 중 |
+| 항목                 | Spring MVC (`starter-web`) | Spring WebFlux (`starter-webflux`) |
+|--------------------| --- | --- |
+| 프로그래밍 모델           | 블로킹, 스레드당 요청 1개 | 논블로킹, 이벤트 루프 |
+| 코드 스타일             | 전통적 @RestController, Service | 리액티브 체인 (Mono/Flux) |
+| 학습 난이도             | 낮음 (익숙함) | 높음 (리액티브 개념) |
+| WebSocket 지원       | STOMP, SockJS, 핸들러 (충분) | WebFlux WebSocket/RSocket |
+| 생태계                | 가장 넓음 (대부분 라이브러리 지원) | 점점 성장 중 |
 
 ### 6.2 고동시성 성능 비교
 
@@ -809,10 +808,23 @@ Spring WebSocket + STOMP 조합으로 다음과 같은 효과를 기대할 수 �
 
 **지금 단계**: `spring-boot-starter-web` (Spring MVC) + Virtual Threads
 
-이유:
+- 기존 Spring MVC는 **플랫폼 스레드 기반 블로킹 모델**로 동작했기 때문에, 동시 요청 수가 증가하면 스레드 수 증가 → 컨텍스트 스위칭 비용 증가 → 메모리 사용량 증가로 이어지는 구조적 한계가 있었다.
+- 이로 인해 **높은 I/O 처리 요구를 가진 서비스**에서는 성능 효율이 떨어졌고, 과거에는 이러한 문제를 해결하기 위해 **논블로킹 모델의 Spring WebFlux**가 주로 선택되었다.
 
-1. Java 21 Virtual Threads를 사용할 때, "블로킹 MVC + 가상 스레드" 조합이 이미 고동시성 문제를 해결(Netflix 경우도 WebFlux -> MVC + Virtual Thread로 전환)
-2. WebFlux의 복잡도를 감수할 이유가 없음
-3. 기존 Spring 생태계 (JPA, Security 등)와 좋은 호환성
+#### Virtual Threads 도입 이후의 변화
 
----
+- Virtual Threads는 **I/O 대기 시 OS 스레드를 점유하지 않고 즉시 반환**되므로, JDBC, JPA, Redis, WebSocket 등 **기존 블로킹 API를 그대로 사용하면서도** 수만 개 수준의 동시 요청을 효율적으로 처리할 수 있다.
+- 즉, **Spring MVC의 단순한 프로그래밍 모델을 유지한 채** WebFlux에 준하는 동시성 처리 성능을 확보할 수 있다.
+
+--- 
+#### 결론
+
+- Spring WebFlux는 여전히 강력한 대안이지만,
+    - 높은 러닝 커브
+    - 디버깅 복잡도
+    - JPA, Spring Security 등 기존 생태계와의 결합 비용을 함께 감수해야 한다.
+- 반면 이 프로젝트에서는  
+  **Spring MVC + Virtual Threads 조합이**
+    - 구현 복잡도를 최소화하면서
+    - 실시간·고동시성 요구를 충분히 충족하고
+    - 장기 운영 및 유지보수 측면에서도 가장 합리적인 선택이다.
