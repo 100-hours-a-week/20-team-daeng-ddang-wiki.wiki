@@ -29,8 +29,10 @@
     
 - **관련 자료 :**
     - [화면 설계서 : 산책하기 페이지](https://www.figma.com/design/foeRVwKNXNArfCXHOh6t6j/20-team-%EB%8C%95%EB%8F%99%EC%97%AC%EC%A7%80%EB%8F%84?node-id=7223-21707&p=f&t=rT5zOMpUK5NRW2gG-0)
-        
+
     - [백엔드 API 명세서 : Walk 관련 API](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/2%EB%8B%A8%EA%B3%84-API-%EC%84%A4%EA%B3%84)
+        
+        
         
 
 ---
@@ -74,16 +76,22 @@
             **WalkPage**
              ├─ WalkMap                # 지도 전체 관리
              │   ├─ CurrentLocationMarker # 사용자의 현재 위치 마커
-             │   ├─ MyBlocksOverlay       # 사용자 점유 블록
+             │   ├─ MyBlocksOverlay       # 사용자 점유 블록 
+             │   │  ├─ BlockPolygon          # 개별 블록
+             │   │
              │   ├─ OthersBlocksOverlay   # 다른 사용자의 점유 블록
+             │   │  ├─ BlockPolygon      
+             │   │  
              │   ├─ WalkPathPolyline      # 산책 경로
+             │   
              ├─ WalkStatusPanel         # 산책 시작 / 진행 UI 패널
+             │   ├─ WalkStartButton
              │   ├─ QuitButton 
              │   ├─ CompleteButton 
-             ├─ MissionPopup
-             ├─ GPSPermissionModal
-             ├─ WalkStartButton
-             └─ WalkEndConfirmModal
+             │   
+             ├─ MissionPopupButton # 돌발미션 버튼
+             ├─ Modal (global) 
+             └─ Toast (global)
             ```
             
         - **라우팅**
@@ -98,23 +106,34 @@
                 - 실패 미션 클릭 시 실패 사유 팝업 표시
             - 산책 로그 입력 및 저장
         - **사용 컴포넌트**
-            - `WalkSummarySection`  : 시간/거리/점유블록 수 포함
-            - `PathMapImage` : 점유 블록 및 산책 경로가 보이는 지도 이미지
-            - `MissionResultSection` : 돌발미션 결과 영역
-                - `MissionResultItem` : 돌발미션 결과
-                - `FailureReasonModal` : 실패 원인 모달
-            - `WalkLogForm` : 산책 일지 작성 폼
-                - `TextAreaInput`
-                - `SubmitButton`
-            - `Toast`
-            - `Modal`
+            
+            ```tsx
+            WalkResultPage
+             ├─ WalkSummarySection        # 산책 요약 정보 (시간/거리/점유블록 수)
+             │   ├─ SummaryTimeItem          # 산책 시간
+             │   ├─ SummaryDistanceItem      # 이동 거리
+             │   ├─ SummaryBlockCountItem    # 점유 블록 수
+             │
+             ├─ PathMapImage              # 산책 경로 + 점유 블록이 그려진 지도 이미지
+             │
+             ├─ MissionResultSection      # 돌발 미션 결과 영역
+             │   ├─ MissionResultItem         # 개별 미션 결과 아이템
+             │   ├─ FailureReasonModal        # 실패 원인 모달
+             │
+             ├─ WalkLogForm               # 산책 일지 작성 영역
+             │   ├─ TextAreaInput            # 후기 입력
+             │   ├─ SubmitButton             # 저장 버튼
+             │
+             ├─ Toast (global)
+             └─ Modal (global)
+            ```
+            
         - **데이터 로딩 시점**
-            - 페이지 진입 후 CSR 방식으로 미션 결과만 API 요청
+            - 페이지 진입 시 미션 결과 API 요청
                 - `GET /api/v3/walks/{walkId}/missions/analysis` 돌발 미션 결과 조회
             - 나머지 데이터는 전역 상태 walkStore에서 읽어옴
                 - 시간/거리/점유블록수
-                - 산책 경로
-                - 점유 블록
+                - 산책 경로 및 점유 블록 이미지
         - **라우팅**
             
             **`/walk/complete/[walkId]`**
@@ -221,6 +240,26 @@
             - **지도 인스턴스 생성 실패**
                 - “지도를 불러오지 못했습니다” 토스트 표시
                 - 재시도 버튼 제공 가능
+    - **`MissionResultSection` : 돌발 미션 결과**
+        - **개요**
+            - **역할** :
+                - 산책 중 발생한 돌발 미션들의 수행 결과를 보여주는 UI 섹션
+                - 산책 결과 페이지에서 표시
+                - 각 미션의 결과를 아이콘으로 한눈에 보여줌
+                - 실패 아이콘 클릭 시 → 왜 실패했는지 즉시 이해할 수 있도록 원인 메시지 제공
+        - **Props & Interface**
+            
+            ```tsx
+            interface MissionResult { 
+            	missionId: number;
+            	missionType: MissionType; // EX: 'expression', 'action' 
+            	isSuccess: boolean; // true = 성공, false = 실패 failReason?: string; // 실패 시 표시할 텍스트 
+            } 
+            
+            interface MissionResultSectionProps { 
+            	results: MissionResult[]; // 최대 6개, 응시한 항목만 전달 }
+            ```
+            
     - **`WalkStatusPanel` : 산책 진행 정보 패널**
         - **개요**
             - **역할**
@@ -417,13 +456,47 @@
             ```
             
         
-    - `WalkSummarySection`
-    - `MissionResultSection`
+    - **`MissionPopupButton` : 돌발미션 버튼**
+        - **개요**
+            - 역할 : 산책 중에 랜덤하게 버튼을 보여준다. 10초카운트를 세고, 좌우 영역이 줄어들고, 10초가 지난경우 사라진다.
+        - Props & Interface
+            
+            ```jsx
+            interface MissionPopupButtonProps { 
+            	missionId: number; // 발생한 미션 ID 
+            	onOpenMission: (missionId: number) => void; // 클릭 시 실행되는 핸들러 
+            	isActive: boolean; // 버튼 표시 여부 (미션 발생 시 true) 
+            }
+            ```
+            
+        - **사용 예시**
+            
+            ```tsx
+            <MissionPopupButton 
+            	missionId={currentMission.id} 
+            	missionType={currentMission.type} 
+            	isActive={!!currentMission} 
+            	onOpenMission={(id) => openMissionModal(id)} 
+            />
+            ```
+            
+        - **에러 처리 / 엣지 케이스**
+            - 미션 도중 네트워크 끊김
+            - 미션 수락했지만 촬영 권한 없음
+            - 미션이 끝났는데 WebSocket 지연으로 버튼 남아있음
+            - 미션 여러 개가 동시 발생
+        - **내부 상태 & 이벤트**
+            - 버튼 on/of
+            - 모달 오픈 여부
+        - **전역 상태(walkStore/missionStore)**
+            - missionStore의 currentMission 존재 여부에 따라 isActive 결정
+        - **Storybook**
+            - default : 정상 미션 발생 시나리오 (버튼 노출)
     
     ## **상태 관리 전략 (State Management Strategy)**
     
     - **Global State(Zustand Store)**
-        - **walkStore**산책 모드경로 블록거리id
+        - **walkStore**
             
             ```jsx
             interface WalkState {
@@ -437,11 +510,14 @@
             
               elapsedTime: number | null;
               distance: number | null;
+              snapshotImage: string | null;
+              
             
               setPosition: (pos: LatLng) => void;
               addPathPoint: (pos: LatLng) => void;
               addMyBlock: (block: BlockData) => void;
               setOthersBlocks: (blocks: BlockData[]) => void;
+              setSnapshotImage: (img: string) => void;
               startWalk: (walkId: number) => void;
               endWalk: () => void;
               reset: () => void;
@@ -456,22 +532,20 @@
             - `othersBlocks` : 주변 사용자 블록
             - `elapsedTime` : 산책 경과 시간
             - `distance` : 이동 거리
-            - **초기화 시점**
-                - 산책 시작 → `startWalk()`
-                - 산책 종료 → `endWalk()`
-                - 완료 페이지에서 “확인” 클릭 →  `reset()`
-            - **WebSocket 이벤트 처리와 연계**
-                - `LOCATION_UPDATE` 전송 시 → `currentPosition` 변경
-                - `BLOCK_OCCUPIED` → `addMyBlock()`
-                - `BLOCKS_SYNC` → `setOthersBlocks()`
+            - `snapshotImage` : 산책 경로 및 점유 블록이 그려진 지도 이미지
+            - `startWalk()` : 산책 시작 시 산책 초기 세팅 (walkId 저장, 타이머 시작 등)
+            - `endWalk()` : 산책 종료 시 (타이머 정지, snapshot 이미지 생성 등)
+            - `reset()` : 산책 완료 페이지에서 확인 버튼 클릭 시
+            - `setCurrentPosition()` : GPS 위치 변경 발생 시
+            - `addMyBlock()` : `BLOCK_OCCUPIED` 이벤트 수신 시
+            - `setOthersBlocks()` : `BLOCKS_SYNC` 이벤트 수신 시
     - **Local State (React `useState`, `useReducer`)**
-        - 모달 열림/닫힘 상태 (`WalkEndConfirmModal`, `GPSPermissionModal`)
-        - UI 인터랙션: 리센터 버튼 클릭 여부, polyline 애니메이션 등
-        - MissionPopup 열림 여부, 미션 카운트다운 등
+        - 모달 열림/닫힘 상태
+        - UI 인터랙션: 리센터링 버튼 클릭 여부
     - **Server Cache State (Tanstack Query)**
         - 산책 완료 페이지 전용 API 캐싱:
             - `GET /api/v3/walks/{walkId}/missions/analysis` (돌발 미션 분석 결과)
-        - 산책 중에는 대부분 WebSocket 기반이므로 React Query 사용 빈도는 적으나,
+        - 산책 중에는 대부분 WebSocket 기반이므로 Tanstack Query 사용 빈도는 적으나,
             
             완료 페이지나 리캡 페이지에서의 “조회 데이터”는 캐싱 적합.
             
@@ -480,37 +554,36 @@
     
     - **호출할 주요 백엔드 API 목록**
         - **산책 세션/기록 관련**
-            - **POST /api/v3/walks/start** — 산책 시작 → walkId 생성
-            - **POST /api/v3/walks/end** — 산책 종료 요청
-            - **GET /api/v3/walks/{walkId}/missions/analysis** — 산책 완료 후 미션 결과 조회
-            - **POST /api/v3/walks/{walkId}/log** — 산책 일지 저장
+            - `POST /api/v3/walks` — 산책 시작 → walkId 생성
+            - `POST /api/v3/walks/{walkId}/diarie`s — 산책 일지 작성
+            - `POST /api/v3/walks/{walkId}` — 산책 종료
+            - `GET /api/v3/walks/{walkId}/missions/analysis` — 산책 완료 후 미션 결과 조회
+            - `POST /api/v3/walks/{walkId}/log` — 산책 일지 저장
         - **점유 블록**
-            - **GET /api/v3/blocks?lat&lng&radius** — 산책 전/지도 드래그 시 주변 블록 조회
+            - `GET /api/v3/blocks?lat&lng&radius` — 산책 전 지도 드래그 시 주변 블록 조회
             - **WebSocket**
-                - LOCATION_UPDATE — 내 위치 전송
-                - BLOCK_OCCUPIED — 내가 블록 점유 성공
-                - BLOCK_TAKEN — 남이 내 블록 탈취
-                - BLOCKS_SYNC — 주변 블록 상태 전체 동기화
+                - `CONNECT` - 산책 세션 웹소켓 연결
+                - `LOCATION_UPDATE` — 실시간 사용자 위치 전송
+                - `BLOCK_OCCUPIED` — 블록 점유 성공
+                - `BLOCK_TAKEN` — 다른 사용자가 블록 탈취
+                - `BLOCKS_SYNC` — 주변 블록 상태 전체 동기화
     - **API 호출 처리 정책**
         - **산책 전 (idle):**
-            - 지도 이동/확대/축소 후 → `/blocks?lat&lng&radius` 호출
+            - 지도 이동/확대/축소 시 → `/blocks?lat&lng&radius` 호출
             - 로딩 중에는 Skeleton or small spinner 표시
         - **산책 중 (walking):**
             - REST API 거의 없음
-            - 모든 위치/블록 정보는 **WebSocket 기반**
+            - 모든 위치/블록 정보는 WebSocket 기반
             - 오류 발생 시 → 토스트 + WebSocket 재연결 로직
         - **산책 종료:**
             - `/walks/end` 요청 후 walkId 전달 → 완료 페이지로 라우팅
-        - **산책 완료 페이지:**
-            - 첫 진입 시 → 미션 분석 데이터 **React Query useQuery**로 호출
-            - 성공 시 캐싱하여 새로고침해도 유지
     
     ## **라우팅 (Routing)**
     
     - Next.js File-based Routing 사용.
-    - **/walk**
+    - **`/walk`**
         - 산책 준비 → 산책 중 → 종료까지 전체 흐름 관리
-    - **/walk/complete/[walkId]**
+    - **`/walk/complete/[walkId]`**
         - 산책 요약/경로/점유 블록/미션 결과 표시
         - “확인” → /walk 로 돌아가고 walkStore 초기화
     - 인증이 필요한 페이지 → 미들웨어 또는 클라이언트에서 authStore 체크 후 리다이렉트 처리
@@ -523,22 +596,11 @@
     ## **폼 처리 및 유효성 검증 (Forms & Validation)**
     
     - **산책 일지 작성 (`WalkLogForm`)**
-        - React Hook Form 사용 (`useForm()`)
-        - 사용 필드: 내용(textarea), 공개 여부 등
-        - Zod 기반 스키마 검증 추가 가능:
-        
-        ```tsx
-        const walkLogSchema = z.object({
-        content: z.string().min(1,"내용을 입력해주세요").max(500),
-        });
-        
-        ```
-        
+        - React Hook Form의 useForm 사용
+        - 필드: 내용(textarea)
         - 제출 시:
-            - `/walks/{walkId}/log` POST
+            - POST `/walks/{walkId}/diaries`
             - 성공 → 토스트 + 다음 화면 이동
-        - 실패 시:
-            - 필드별 에러 표시 또는 전역 에러 배너 노출
 
 ---
 
