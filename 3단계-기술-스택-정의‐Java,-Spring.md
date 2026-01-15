@@ -782,9 +782,9 @@ Spring WebSocket + STOMP 조합으로 다음과 같은 효과를 기대할 수 �
 
 ---
 
-## 7. Web 레이어: Spring MVC vs Spring WebFlux
+## 6. Web 레이어: Spring MVC vs Spring WebFlux
 
-### 7.1 비교 표
+### 6.1 비교 표
 
 | 항목 | Spring MVC (`starter-web`) | Spring WebFlux (`starter-webflux`) |
 | --- | --- | --- |
@@ -795,7 +795,7 @@ Spring WebSocket + STOMP 조합으로 다음과 같은 효과를 기대할 수 �
 | WebSocket 지원 | STOMP, SockJS, 핸들러 (충분) | WebFlux WebSocket/RSocket |
 | 생태계 | 가장 넓음 (대부분 라이브러리 지원) | 점점 성장 중 |
 
-### 7.2 고동시성 성능 비교
+### 6.2 고동시성 성능 비교
 
 | 시나리오 | MVC + Virtual Threads | WebFlux |
 | --- | --- | --- |
@@ -805,7 +805,7 @@ Spring WebSocket + STOMP 조합으로 다음과 같은 효과를 기대할 수 �
 | 메모리 사용 | 낮음 (가상 스레드) | 낮음 |
 | 학습곡선 | 낮음 | 높음 |
 
-### 7.3 이 프로젝트 선택
+### 6.3 이 프로젝트 선택
 
 **지금 단계**: `spring-boot-starter-web` (Spring MVC) + Virtual Threads
 
