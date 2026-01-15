@@ -704,6 +704,7 @@ Virtual Thread는 생성·전환 비용이 매우 낮아 수만~수십만 개의
         - 상태 변경 이벤트
         - 블록 점유 요청
           등 **네트워크 I/O 중심 작업이 지속적으로 발생**
+  
     - Virtual Threads는
         - 스레드 생성/전환 비용을 최소화하고
         - 동시 연결 수 증가 시에도 서버 자원 소모를 선형적으로 억제
@@ -725,17 +726,17 @@ Virtual Thread는 생성·전환 비용이 매우 낮아 수만~수십만 개의
 
 ## 4. 전반적인 Spring Boot 기술 스택
 
-| 영역 | 최종 선택 | 주요 대안 | 이 프로젝트에 적합한 이유 |
-| --- | --- | --- | --- |
-| Web API | spring-boot-starter-web | WebFlux-only, RSocket-only | REST + WebSocket 혼합 구조를 가장 무난하게 구성 가능 |
-| 실시간 통신 | Spring WebSocket + STOMP | RSocket, 단순 WebSocket 핸들러 | pub/sub 구조를 STOMP로 표준화된 형태로 구현 가능 |
-| 인증/인가 | Spring Security + OAuth2 Resource Server (JWT) | 세션 기반 Security, 커스텀 필터 | REST와 WebSocket을 같은 JWT로 보호하고 stateless 설계 |
-| 데이터 접근 | Spring Data JPA | MyBatis, jOOQ | 도메인 모델 중심 설계와 추상화된 리포지토리 구조에 적합 |
-| 테스트 | spring-boot-starter-test | JUnit/Mockito 개별 추가 | Spring 통합 테스트에 최적화된 기본 구성 |
+| 영역 | 최종 선택 | 주요 대안                      | 이 프로젝트에 적합한 이유 |
+| --- | --- |----------------------------| --- |
+| Web API | spring-boot-starter-web | WebFlux                    | REST + WebSocket 혼합 구조를 가장 무난하게 구성 가능 |
+| 실시간 통신 | Spring WebSocket + STOMP | Polling, Long Polling, SSE | pub/sub 구조를 STOMP로 표준화된 형태로 구현 가능 |
+| 인증/인가 | Spring Security + OAuth2 Resource Server (JWT) | 세션 기반 Security, 커스텀 필터     | REST와 WebSocket을 같은 JWT로 보호하고 stateless 설계 |
+| 데이터 접근 | Spring Data JPA | MyBatis, jOOQ              | 도메인 모델 중심 설계와 추상화된 리포지토리 구조에 적합 |
+| 테스트 | spring-boot-starter-test | JUnit/Mockito 개별 추가        | Spring 통합 테스트에 최적화된 기본 구성 |
 
 ---
 
-## 5. 실시간 통신: WebSocket vs Polling vs SSE vs RSocket
+## 5. 실시간 통신: WebSocket vs (Long)Polling vs SSE
 
 ### 5.1 기술 비교 표
 
