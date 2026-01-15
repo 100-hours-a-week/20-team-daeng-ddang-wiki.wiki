@@ -56,7 +56,7 @@
 
 **사용 예시**
 
-- 강아지 정보 일부 수정: `PATCH /api/me/dogs`
+- 강아지 정보 일부 수정: `PATCH /api/users/dogs`
 
 ---
 
@@ -67,8 +67,8 @@
 
 **사용 예시**
 
-- 사용자 탈퇴: `DELETE /api/me/userInfo`
-- 강아지 정보 삭제: `DELETE /api/me/dogs`
+- 사용자 탈퇴: `DELETE /api/users`
+- 강아지 정보 삭제: `DELETE /api/users/dogs`
 
 ## 2. URL 설계 원칙
 
