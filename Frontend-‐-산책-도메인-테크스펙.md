@@ -1,5 +1,4 @@
 ### - [📄 Notion에서 보기](https://www.notion.so/FE-2e8db125a4f080dbbf4dfb3cbf4c9d64)
-# 산책 도메인 - FE 테크 스펙
 
 # **배경 (Background)**
 
