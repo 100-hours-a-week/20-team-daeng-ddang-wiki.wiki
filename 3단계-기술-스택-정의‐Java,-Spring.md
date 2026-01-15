@@ -888,8 +888,9 @@ Spring WebSocket + STOMP 조합으로 다음과 같은 효과를 기대할 수 �
     - 높은 러닝 커브
     - 디버깅 복잡도
     - JPA, Spring Security 등 기존 생태계와의 결합 비용을 함께 감수해야 한다.
-- 반면 이 프로젝트에서는  
-  **Spring MVC + Virtual Threads 조합이**
+
+
+- 이 프로젝트에서는 **Spring MVC + Virtual Threads 조합이**
     - 구현 복잡도를 최소화하면서
     - 실시간·고동시성 요구를 충분히 충족하고
     - 장기 운영 및 유지보수 측면에서도 가장 합리적인 선택이다.
