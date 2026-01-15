@@ -42,7 +42,7 @@
 - **관련 자료:**
     - **화면 기획/디자인:**
         
-        https://www.figma.com/design/foeRVwKNXNArfCXHOh6t6j/20-team-%EB%8C%95%EB%8F%99%EC%97%AC%EC%A7%80%EB%8F%84?node-id=7223-21707&p=f&t=xJvDEeon7npSFTYH-0
+        [피그마 링크](https://www.figma.com/design/foeRVwKNXNArfCXHOh6t6j/20-team-%EB%8C%95%EB%8F%99%EC%97%AC%EC%A7%80%EB%8F%84?node-id=7223-21707&p=f&t=xJvDEeon7npSFTYH-0)
         
 
 ---
