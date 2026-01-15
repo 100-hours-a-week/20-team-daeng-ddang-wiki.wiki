@@ -28,13 +28,9 @@
     산책 과정이 자연스럽고 끊김 없이 이어진다면 산책 유지율이 높아질 것
     
 - **관련 자료 :**
-    - 화면 설계서 : 산책하기 페이지
+    - [화면 설계서 : 산책하기 페이지](https://www.figma.com/design/foeRVwKNXNArfCXHOh6t6j/20-team-%EB%8C%95%EB%8F%99%EC%97%AC%EC%A7%80%EB%8F%84?node-id=7223-21707&p=f&t=rT5zOMpUK5NRW2gG-0)
         
-        https://www.figma.com/design/foeRVwKNXNArfCXHOh6t6j/20-team-%EB%8C%95%EB%8F%99%EC%97%AC%EC%A7%80%EB%8F%84?node-id=7223-21707&p=f&t=rT5zOMpUK5NRW2gG-0
-        
-    - 백엔드 API 명세서 : Walk 관련 API
-        
-        https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/2%EB%8B%A8%EA%B3%84-API-%EC%84%A4%EA%B3%84
+    - [백엔드 API 명세서 : Walk 관련 API](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/2%EB%8B%A8%EA%B3%84-API-%EC%84%A4%EA%B3%84)
         
 
 ---
