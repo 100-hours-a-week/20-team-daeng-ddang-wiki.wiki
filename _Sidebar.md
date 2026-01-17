@@ -18,7 +18,6 @@
 - [Backend - REST API 및 설계 근거 정리](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/2단계-REST-API-및-설계-근거-정리)
 - [Backend - 기술 스택 정의](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/3단계-기술-스택-정의)
 - [Backend - 도메인 테크 스펙](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/4단계-도메인-테크-스펙)
-- [Backend - 인증/인가 흐름](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/5단계-인증-인가-흐름)
 
 ---
 
