@@ -1,19 +1,22 @@
 ### - [📄Notioin으로 보기](https://www.notion.so/2ebdb125a4f0805f8488c999481c35a8?source=copy_link)
 
-# 프론트엔드 개발 표준 및 구조 설계
+# 0. 개요
 
-생성 일시: 2026년 1월 18일 오전 2:30
-선택: 설계
+본 문서는 “댕동여지도” 서비스의 프론트엔드 전체 아키텍처를 정의하기 위한 문서로,
+
+**일관성 있는 개발, 확장성 있는 구조, 안정적인 배포**를 목표로 한다.
+
+---
 
 # 1. 전체 아키텍처 개요
 
 | 구분 | 기술 |
 | --- | --- |
-| **언어** | Typescript |
-| **라이브러리** | React |
-| **프레임워크** | Next.js 14 (App Router) |
-| **상태 관리** | Zustand |
-| **서버 상태 관리** | TanStack Query |
+| **언어** | Typescript  |
+| **라이브러리** | React  |
+| **프레임워크** | Next.js  |
+| **상태 관리** | Zustand  |
+| **서버 상태 관리** | TanStack Query  |
 | **스타일링** | Emotion |
 | **지도 라이브러리** | Naver Maps SDK |
 | **폴더 구조** | FSD (Feature Sliced Design) |
@@ -24,91 +27,59 @@
 
 # 2. 프로젝트 폴더 구조
 
+FSD 기반의  폴더 구조 설계
+
+- FSD 적용 이유
+    - 기능 단위로 디렉토리가 분류되어 **도메인 확장 및 유지보수 용이**
+    - 산책 / 미션 / 헬스케어 / 리캡 등 **기능적 독립성이 매우 명확한 서비스**에 최적
+    - shared와 widgets가 있어 **UI/로직의 중복 방지**
+
 ```tsx
 src/
-├─ app/                         # 라우팅 레이어
-│   ├─ login/
-│   ├─ terms/
-│   ├─ walk/
-│   │   ├─ page.tsx
-│   │   ├─ complete/
-│   │   │   └─ [walkId]/
-│   │   │       └─ page.tsx
-│   │   ├─ missions/
-│   │   │   └─ [missionId]/
-│   │   │       └─ page.tsx
-│   │   └─ emotion/
-│   │       └─ [walkId]/
-│   │          └─ page.tsx
-│   ├─ healthcare/
-│   │   └─ page.tsx
-│   ├─ ranking/
-│   │   └─ page.tsx
-│   ├─ mypage/
-│   │   ├─ page.tsx
-│   │   ├─ me/
-│   │   │   └─ page.tsx
-│   │   └─ dog/
-│   │       └─ page.tsx
-│   ├─ recap/
-│   │   └─ page.tsx
+├─ app/                         # Next.js 라우팅 (App Router)
+│   ├─ login/                   # 로그인 페이지
+│   ├─ terms/                   # 약관 동의
+│   ├─ walk/                    # 산책 메인 페이지
+│   │   ├─ complete/[walkId]/   # 산책 결과 페이지
+│   │   ├─ missions/[missionId]/# 돌발미션 페이지
+│   │   └─ emotion/[walkId]/    # 표정 분석 페이지
+│   ├─ healthcare/              # 헬스케어 페이지
+│   ├─ ranking/                 # 랭킹
+│   ├─ mypage/                  # 마이페이지
+│   │   ├─ me/                  # 사용자 정보 수정
+│   │   └─ dog/                 # 반려견 정보
+│   ├─ recap/                   # 리캡 (월간/연간)
 │   └─ layout.tsx
 │
-├─ features/                    # "도메인별" 기능(컴포넌트 + 훅 + 비즈니스 로직)
-│   ├─ auth/
-│   │   ├─ ui/
-│   │   ├─ api/
-│   │   ├─ hooks/
-│   │   └─ model/
-│   ├─ walk/
-│   │   ├─ ui/                 # WalkMap, WalkPanel, Polyline...
-│   │   ├─ api/
-│   │   ├─ hooks/
-│   │   └─ model/              # store, types
-│   ├─ missions/
-│   │   ├─ ui/
-│   │   ├─ api/
-│   │   ├─ hooks/
-│   │   └─ model/
-│   ├─ healthcare/
-│   │   ├─ ui/
-│   │   ├─ api/
-│   │   ├─ hooks/
-│   │   └─ model/
-│   ├─ user/
-│   │   ├─ ui/
-│   │   ├─ api/
-│   │   ├─ hooks/
-│   │   └─ model/
-│   └─ calendar/
-│       ├─ ui/
-│       ├─ api/
-│       ├─ hooks/
-│       └─ model/
+├─ features/                    # UI/비즈니스 로직 모듈 (기능 단위 관리)
+│   ├─ walk/                    # 산책 기능
+│   ├─ missions/                # 돌발미션
+│   ├─ healthcare/              # 표정 분석/헬스케어
+│   ├─ auth/                    # 로그인/토큰 관리
+│   ├─ user/                    # 사용자/반려견 정보
+│   └─ calendar/                # 발자국 캘린더
 │
-├─ entities/                    # 재사용 가능한 "순수 데이터 단위"
-│   ├─ walk/
-│   ├─ block/
+├─ entities/                    # 재사용 가능한 Core 데이터 모델
+│   ├─ walk/                    # Walk 엔티티
+│   ├─ block/                   # Block 엔티티
 │   ├─ mission/
 │   ├─ dog/
 │   └─ user/
 │
 ├─ shared/
-│   ├─ api/                    # axios instance, fetcher, query helpers
-│   ├─ components/             # 순수 공용 UI
-│   ├─ hooks/                  # 공용 훅 (useBoolean, useInterval 등)
-│   ├─ styles/                 # global style, theme
-│   ├─ utils/                  # 공용 유틸
-│   ├─ stores/                 # 전역 store (uiStore 등)
+│   ├─ api/                    # axios instance, interceptors
+│   ├─ stores/                 # 전역 Zustand 저장소
+│   ├─ hooks/
+│   ├─ utils/
+│   ├─ styles/
+│   ├─ components/             # Button, Input 등 atomic한 공용 UI
 │   └─ types/
 │
-└─ widgets/                    # 여러 feature에서 공용으로 묶어 쓰는 UI
+└─ widgets/                    # 여러 feature가 조합되어 있는 UI 블록
     ├─ Navbar/
-    ├─ Header/
-    ├─ Layout/
     ├─ Modal/
-    └─ Toast/
-
+    ├─ Toast/
+    ├─ Header/
 ```
 
 ---
@@ -117,16 +88,16 @@ src/
 
 ### 컬러 팔레트
 
-| 색상 | 용도 | 코드 |
+| 토큰 | 코드 | 용도 |
 | --- | --- | --- |
-| **Primary** | 핵심 브랜드 컬러 | `#5B8DF6` |
-| **Primary Dark** | 버튼/내비 액티브 | `#466FCC` |
-| **Secondary** | 보조 강조 | `#FFB74D` |
-| **Success** | 미션 성공/산책 완료 | `#4CAF50` |
-| **Danger** | 실패, 오류 | `#E57373` |
-| **Gray 900** | 텍스트 헤드라인 | `#212121` |
-| **Gray 500** | 서브 텍스트 | `#9E9E9E` |
-| **Gray 100** | 배경 | `#F5F5F5` |
+| `--color-primary` | `#5B8DF6` | 브랜드 핵심 |
+| `--color-primary-dark` | `#466FCC` | 강조/활성 |
+| `--color-secondary` | `#FFB74D` | 보조 포인트 |
+| `--color-success` | `#4CAF50` | 성공/완료 |
+| `--color-danger` | `#E57373` | 오류/실패 |
+| `--color-text-main` | `#212121` | 본문 텍스트 |
+| `--color-text-sub` | `#9E9E9E` | 부가 텍스트 |
+| `--color-bg` | `#F5F5F5` | 전체 배경 |
 
 ### 타이포 그래피
 
@@ -152,8 +123,10 @@ src/
 
 # 4. 반응형 디자인 전략
 
-- 모바일 기준 (390px)
-- 지도영역 : 100vw x 100vh
+| 기준 | 규칙 |
+| --- | --- |
+| 모바일 | 최우선 고려 (375–430px) |
+| 지도 | 풀 스크린(100vw/100vh) |
 
 ---
 
@@ -198,25 +171,28 @@ src/
 
 # 6. 지원 브라우저 및 Polyfill 전략
 
-### 지원 브라우저
+### 지원 브라우저 범위
 
-| 구분 | 범위 |
-| --- | --- |
-| 모바일 | iOS Safari 15+, Android Chrome 최신 |
-| 데스크탑 | Chrome, Safari 최신 |
-| WebView | iOS/안드로이드 2022년 이후 버전 기준 |
-
-### Polyfill
-
-| 항목 | 적용 여부 | 설명 |
+| 구분 | 범위 | 비고 |
 | --- | --- | --- |
-| **Next.js 자동 Polyfill** | ✔ 활성 | next.config.js의 `browserslist` 기반 자동 제공 |
-| **core-js(polyfill)** | ✔ 제한적 사용 | Safari 14~15 대응 위해 필요한 기능만 import |
-| **MediaRecorder / getUserMedia** | ✔ 필요 시 feature detection 후 fallback | 표정 분석 기능용 |
-| **IntersectionObserver** | ✔ Safari 14 지원 위해 polyfill 필요 | 발자국/리스트 lazy-loading |
-| **ResizeObserver** | ✔ 일부 Android 브라우저 대응 | 지도/오버레이 반응형 UI |
-| **fetch** | ❌ Next.js 기본 제공 | 별도 polyfill 불필요 |
-| **WebSocket** | ❌ 모든 대상 브라우저 기본 지원 | 별도 polyfill 불필요 |
+| **모바일 iOS** | iOS Safari 15+ | MediaRecorder · WebGL 안정 지원 |
+| **모바일 Android** | Chrome 95+  | WebView 엔진 동일 |
+| **WebView** | 2022년 이후 디바이스 기준 | 카메라/지도 기능 기준 |
+
+### Polyfill  전략
+
+본 프로젝트는 최신 브라우저를 타겟으로 하며,
+
+기능 동작을 위해 필요한 경우에만 최소한의 polyfill을 적용
+
+| 기능 | 전략 |
+| --- | --- |
+| **기본 Polyfill (Next.js)** | Next.js가 browserslist를 기반으로 필요한 polyfill을 자동 삽입 |
+| **IntersectionObserver** | Safari 일부 버전 대응을 위해 필요한 경우에만 동적 import |
+| **ResizeObserver** | 특정 Android WebView에서 지원 이슈 발생 시 on-demand import |
+| **MediaRecorder / getUserMedia** | 브라우저 지원 불가 시 polyfill 불가능 → 기능 안내 메시지 제공 |
+| **fetch / Promise** | 최신 브라우저 지원  |
+| **WebSocket** | 전 브라우저 기본 지원 |
 
 ---
 
@@ -229,7 +205,7 @@ src/
 | `/recap` | ✔ | 월간/연간 리캡 공유 목적 |
 | `/healthcare` | ❌ | 인증 필요 |
 | `/terms` | ✔ | 정적 페이지 |
-| `/ranking` | ✔ | 인증 불필요 |
+| `/ranking` | ✔ | 일반 사용자 접근 가능 |
 
 ### **메타태그**
 
