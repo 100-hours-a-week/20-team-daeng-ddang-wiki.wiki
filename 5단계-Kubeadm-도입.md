@@ -288,6 +288,8 @@ flowchart TB
 | Cilium | eBPF 기반 고성능, 서비스 메시 기능 | - eBPF를 이용한 높은 성능<br>- 세밀한 네트워크 정책 설정 가능<br>- L3/L4/L7 레이어에서의 트래픽 <br>필터링이 가능함 <br>- 고성능 및 네트워크 지원 | - 복잡하고 학습곡선이 가파로움<br>- 일부 커널 버전에서 호환성 이슈가 발생 | 고성능, 고급 기능이 필요한 환경 |
 - 실시간성이 생명인 댕동여지도는 Cilium을 사용할 예정
 
+<br>
+
 ### 선정 근거
 
 1. eBPF 기반 압도적인 성능
@@ -298,6 +300,9 @@ flowchart TB
 - Cilium의 Hubble은 서비스 간 통신 지연과 패킷 드랍을 실시간 토폴로지 맵으로 보여주므로 장애 대응 속도를 높일 수 있음
 1. L7 레벨 보안 정책
 - 단순 IP/Port 차단을 넘어, 특정 API 경로(예: `/api/v1/capture`)에 대한 세밀한 접근 제어가 가능하여 보안성이 높음
+
+<br>
+<br>
 
 ## 2.3 모니터링: PLG
 
@@ -338,6 +343,8 @@ flowchart TB
         - API 5xx 에러 비율 급등 (SLO 위반)
         - etcd 리더 선출 실패 / 디스크 지연
         - 노드 NotReady 상태 / 디스크 압박(Disk Pressure)
+
+<br>
 
 ### **Cilium Hubble (Network Flows)**
 
