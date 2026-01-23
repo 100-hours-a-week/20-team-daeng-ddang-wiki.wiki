@@ -1,5 +1,6 @@
 # 댕동여지도 AI Wiki
 ### [서비스 바로가기](여기에_서비스_URL_삽입)
+### [Repo](https://github.com/100-hours-a-week/20-team-daeng-ddang-ai)
 
 <br />
 
