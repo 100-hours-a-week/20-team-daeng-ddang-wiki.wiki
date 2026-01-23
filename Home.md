@@ -3,6 +3,8 @@
 ### 프로젝트 기간: 2025.12.22 ~ 2026.03.26
 ### [서비스 바로가기](your-link)
 
+[스프린트 백로그](https://confused-rate-def.notion.site/2ed089541f708099b28deb8b54842f1c)
+
 <br>
 
 ##  목차
