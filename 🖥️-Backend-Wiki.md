@@ -1,5 +1,5 @@
 # 🐾 댕동여지도 Backend Wiki
-### [서비스 바로가기](여기에_서비스_URL_삽입)
+### [서비스 바로가기](https://dev.daeng-map.store/walk)
 [Backend Repository](https://github.com/100-hours-a-week/20-team-TEMP-be)
 
 <br />
