@@ -1,8 +1,10 @@
 # 1. SLI/SLO 설계 배경과 범위
 
 > 댕동여지도 V1의 SLI/SLO 목적은
-서비스를 평가하는 것이 아니라
-“배포로 인해 사용자 경험이 망가지는 것을 막는 것”
+> 
+> 서비스를 평가하는 것이 아니라
+> 
+> “배포로 인해 사용자 경험이 망가지는 것을 막는 것”
 > 
 
 본 문서는 댕동여지도 V1 서비스의 안정성과 사용자 경험을 수치로 정의하고
@@ -82,9 +84,7 @@ SLI/SLO는 기술 지표가 아니라 사용자 경험을 보호하기 위한 �
 | POST | /api/v3/walks | 산책 시작 |
 | POST | /api/v3/walks/{walkId} | 산책 기록 제출(종료) |
 | GET | /api/v3/walks/{walkId}/blocks | 산책 종료 후 사용자가 점유한 블록 조회 |
-| GET | /api/v3/blocks?lat=&lng=&radius= | 현재 위치로 주변 점유 영역 조회
-- lat. lng : double
-- radius : int(m) |
+| GET | /api/v3/blocks?lat=&lng=&radius= | 현재 위치로 주변 점유 영역 조회<br>- lat. lng : double<br>- radius : int(m) |
 | POST | /api/v3/walks/{walkId}/missions | 돌발미션 영상 업로드 |
 | POST | /api/v3/walks/{walkId}/missions/analysis | 돌발미션 분석 요청(FAST API서버로) |
 
