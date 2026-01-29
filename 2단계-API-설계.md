@@ -9,18 +9,27 @@
 본 문서는 프로젝트에서 사용되는 **전체 API 엔드포인트를 도메인별로 정리**한 문서입니다.  
 
 ---
+# API 엔드포인트 도메인별 정리 (v3, 구현 반영)
+
+본 문서는 제공된 **전체 API 엔드포인트 목록(v3)**을 기준으로,
+**현재 구현된 경로 변경 사항과 신규 경로만 반영**한 버전입니다.
+미구현 항목은 기존 목록을 그대로 유지했습니다.
+
+---
 # API 엔드포인트 도메인별 정리 (v3)
 
 ---
 
 ## 1. Auth (인증 / 인가)
 
-| Method | Endpoint | 설명 |
-|------|---------|-----|
-| GET | `/api/v3/auth` | 카카오 OAuth 인가 페이지로 303 Redirect |
-| POST | `/api/v3/auth/login` | 카카오 authorization code 기반 로그인 |
-| POST | `/api/v3/auth/token` | Refresh Token 기반 Access Token 재발급 |
-| POST | `/api/v3/auth/logout` | 로그아웃 (토큰 무효화) |
+| Method | Endpoint | 설명                                    |
+|------|---------|---------------------------------------|
+| GET | `/api/v3/auth` | 카카오 OAuth 인가 페이지로 303 Redirect        |
+| POST | `/api/v3/auth/login` | 카카오 authorization code 기반 로그인         |
+| POST | `/api/v3/auth/token` | Refresh Token 기반 Access Token 재발급     |
+| POST | `/api/v3/auth/logout` | 로그아웃 (토큰 무효화)                         |
+| GET | `/api/v3/auth/authorize-url` | 카카오 로그인 URL 반환 (신규 / 테스트용)            |
+| GET | `/api/v3/auth/callback` | 카카오 authorization code 수신 (신규) / 테스트용 |
 
 ---
 
@@ -28,9 +37,9 @@
 
 | Method | Endpoint | 설명 |
 |------|---------|-----|
-| POST | `/api/v3/dogs` | 반려견 기본 정보 등록 |
+| POST | `/api/v3/users/dogs` | 반려견 기본 정보 등록 (기존 `/api/v3/dogs`에서 변경) |
 | GET | `/api/v3/dogs/breeds` | 강아지 품종 목록 조회 / 키워드 검색 |
-| GET | `/api/v3/dogs/regions` | 지역 목록 조회 (parentId 기반 계층 구조) |
+| GET | `/api/v3/users/regions` | 지역 목록 조회 (parentId 기반 계층 구조, 기존 `/api/v3/dogs/regions`에서 변경) |
 
 ---
 
@@ -38,8 +47,10 @@
 
 | Method | Endpoint | 설명 |
 |------|---------|-----|
+| POST | `/api/v3/users` | 사용자 기본 정보 등록 (신규) |
 | GET | `/api/v3/users` | 마이페이지 메인 요약 정보 |
-| GET | `/api/v3/users/info` | 사용자 프로필 조회 |
+| GET | `/api/v3/users/me` | 사용자 프로필 조회 (기존 `/api/v3/users/info`에서 변경) |
+| PATCH | `/api/v3/users` | 사용자 프로필 수정 (신규) |
 | DELETE | `/api/v3/users` | 회원 탈퇴 |
 | GET | `/api/v3/users/dogs` | 사용자 반려견 정보 조회 |
 | PATCH | `/api/v3/users/dogs` | 사용자 반려견 정보 수정 |
@@ -85,7 +96,7 @@
 
 | Method | Endpoint | 설명 |
 |------|---------|-----|
-| POST | `/api/v3/walks/{walkId}/expressions` | 표정 분석 동기 처리 |
+| POST | `/api/v3/walks/{walkId}/expressions/analysis` | 표정 분석 동기 처리 (기존 `/api/v3/walks/{walkId}/expressions`에서 변경) |
 | POST | `/api/v3/walks/{walkId}/expressions/jobs` | 표정 분석 비동기 Job 생성 |
 | GET | `/api/v3/walks/{walkId}/expressions/jobs/{jobId}` | 표정 분석 Job 상태 조회 |
 | POST | `/api/v3/walks/{walkId}/diaries` | 산책 일지 작성 |
@@ -127,12 +138,40 @@
 
 | 방향 | Endpoint / Event | 설명 |
 |----|------------------|-----|
-| CONNECT | `/ws/walks?walkId=` | 산책 세션 WebSocket 연결 |
-| Client → Server | `LOCATION_UPDATE` | 실시간 위치 전송 |
+| CONNECT | `/ws/walks` | 산책 세션 WebSocket 연결 (기존 `/ws/walks?walkId=`에서 변경) |
+| Client → Server | `/app/walks/{walkId}/location` | LOCATION_UPDATE 전송 (신규) |
+| Server → Client | `/topic/walks/{walkId}` | 실시간 이벤트 브로드캐스트 (신규) |
+| Server → Client | `CONNECTED` | 연결 완료 이벤트 (신규) |
 | Server → Client | `BLOCK_OCCUPIED` | 블록 점유 성공 |
 | Server → Client | `BLOCK_OCCUPY_FAILED` | 블록 점유 실패 |
 | Server → Client | `BLOCK_TAKEN` | 블록 탈취 |
 | Server → Client | `BLOCKS_SYNC` | 인접 블록 동기화 |
 | Server → Client | `WALK_ENDED` | 산책 종료 브로드캐스트 |
+| Server → Client | `ERROR` | 에러 이벤트 |
 
 ---
+
+## 10. Blocks (블록 조회)
+
+| Method | Endpoint | 설명 |
+|------|---------|-----|
+| GET | `/api/v3/blocks` | 주변 블록 조회 |
+
+---
+
+## 11. Regions (지역)
+
+| Method | Endpoint | 설명 |
+|------|---------|-----|
+| GET | `/api/v3/regions` | 지역 단건 조회 (query: regionId) |
+
+---
+
+## 12. Missions (미션 카탈로그)
+
+| Method | Endpoint | 설명 |
+|------|---------|-----|
+| GET | `/api/v3/missions` | 미션 목록 조회 |
+
+---
+
