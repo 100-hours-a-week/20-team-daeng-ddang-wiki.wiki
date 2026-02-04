@@ -25,10 +25,11 @@
 
     - [1.1. IaC 기반 인프라 설계 및 명세](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/1.1.-IaC-%EA%B8%B0%EB%B0%98-%EC%9D%B8%ED%94%84%EB%9D%BC-%EC%84%A4%EA%B3%84-%EB%B0%8F-%EB%AA%85%EC%84%B8)
     - [1.2. 수동 롤백 프로세스](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/1.2.-%EC%88%98%EB%8F%99-%EB%A1%A4%EB%B0%B1-%ED%94%84%EB%A1%9C%EC%84%B8%EC%8A%A4)
+    - [1.3. SLI SLO 설계](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/1.3.-SLI-SLO-%EC%84%A4%EA%B3%84)
 
 - [AI Orchestrator 무중단 배포(Blue‐Green) 설계](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/AI-Orchestrator-%EB%AC%B4%EC%A4%91%EB%8B%A8-%EB%B0%B0%ED%8F%AC(Blue%E2%80%90Green)-%EC%84%A4%EA%B3%84)
 
-- [SLI SLO 설계](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/SLI-SLO-%EC%84%A4%EA%B3%84)
+
 
 <br>
 <br>
