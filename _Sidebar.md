@@ -52,7 +52,7 @@
   * [1.1. IaC 기반 인프라 설계 및 명세](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/1.1.-IaC-%EA%B8%B0%EB%B0%98-%EC%9D%B8%ED%94%84%EB%9D%BC-%EC%84%A4%EA%B3%84-%EB%B0%8F-%EB%AA%85%EC%84%B8)
   * [AI Orchestrator 무중단 배포(Blue‐Green) 설계](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/AI-Orchestrator-%EB%AC%B4%EC%A4%91%EB%8B%A8-%EB%B0%B0%ED%8F%AC(Blue%E2%80%90Green)-%EC%84%A4%EA%B3%84)
   * [SLI SLO 설계](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/SLI-SLO-%EC%84%A4%EA%B3%84)
-
+  * [Staging 서버 구축 및 CloudWatch 알람 및 대시보드 연동](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/Staging-%EC%84%9C%EB%B2%84-%EA%B5%AC%EC%B6%95-%EB%B0%8F-CloudWatch-%EC%95%8C%EB%9E%8C-%EB%B0%8F-%EB%8C%80%EC%8B%9C%EB%B3%B4%EB%93%9C-%EC%97%B0%EB%8F%99)
  </details>
 
 ---
