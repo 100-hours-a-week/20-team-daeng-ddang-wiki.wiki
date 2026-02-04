@@ -1,7 +1,7 @@
 # 🐾 댕동여지도
 
 ### 프로젝트 기간: 2025.12.22 ~ 2026.03.26
-### [서비스 바로가기](your-link)
+### [서비스 바로가기](https://daeng-map.store/walk)
 
 [✅ 스프린트 백로그 바로가기](https://confused-rate-def.notion.site/2f2089541f70800bbc51f6aae2da7dd5?source=copy_link)
 
