@@ -28,7 +28,7 @@
     - [1.3. SLI SLO 설계](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/1.3.-SLI-SLO-%EC%84%A4%EA%B3%84)
 
 - [AI Orchestrator 무중단 배포(Blue‐Green) 설계](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/AI-Orchestrator-%EB%AC%B4%EC%A4%91%EB%8B%A8-%EB%B0%B0%ED%8F%AC(Blue%E2%80%90Green)-%EC%84%A4%EA%B3%84)
-
+- [시크릿 관리 설계서](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/%EC%8B%9C%ED%81%AC%EB%A6%BF-%EA%B4%80%EB%A6%AC-%EC%84%A4%EA%B3%84%EC%84%9C)
 
 
 <br>
