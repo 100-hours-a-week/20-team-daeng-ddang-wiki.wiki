@@ -26,4 +26,4 @@
 > **Events**
 > * [📅 Sprint Planning](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/Sprint-Planning-Template)
 > * [🔍 Sprint Review](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/Review-Template)
-> * [🌈 Retrospective](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/Retrospective-Template)
+> * [🌈 Retrospective](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/Retrospective)
