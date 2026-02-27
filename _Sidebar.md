@@ -9,7 +9,7 @@
 * [🖥️ BE WIKI](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/%F0%9F%96%A5%EF%B8%8F-Backend-Wiki)
 * [📱 FE WIKI](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/Frontend-Wiki)
 * [🤖 AI WIKI](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/AI-Wiki)
-* [☁️ CLOUD WIKI](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/%E2%98%81%EF%B8%8F-Cloud-Wiki)
+* [☁️ CLOUD WIKI](https://github.com/100-hours-a-week/20-team-daeng-ddang-wiki/wiki/Cloud-Wiki)
 
 ---
 
