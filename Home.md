@@ -1,4 +1,5 @@
 # 🐾 댕동여지도
+<img width="3840" alt="image" src="https://github.com/user-attachments/assets/c1ae28ec-395b-4215-92cf-f06d4d7d6ff5" />
 
 ### 프로젝트 기간: 2025.12.22 ~ 2026.03.26
 ### [댕동여지도 서비스 바로가기](https://daeng-map.store)
@@ -77,6 +78,8 @@
 ## 주요 기능
 
 ### 땅따먹기 (산책)
+<img width="3840" alt="image" src="https://github.com/user-attachments/assets/95db6fb5-106f-428e-9f73-53871bef8401" />
+
 
 - `땅따먹기`
 	- 산책 경로를 따라 블록 단위로 영역을 점유하는 게임
@@ -107,6 +110,7 @@
 	- 미션 난이도에 따라 1, 3, 5포인트 지급
 
 ### 땅따먹기 > 표정 분석
+<img width="3840" alt="image" src="https://github.com/user-attachments/assets/362f2a20-c302-4746-b9c9-998702471683" />
 
 - `표정 분석`
 	- 땅따먹기 산책이 종료된 후 반려견의 표정을 분석해 감정을 분석하는 기능
@@ -120,6 +124,7 @@
 <br>
 
 ### 헬스케어 및 챗봇
+<img width="3840" alt="image" src="https://github.com/user-attachments/assets/e18af1a8-2339-4d29-bd64-fdaea476c850" />
 
 - `헬스케어`
 	- 반려견 촬영 기반 헬스케어 분석
@@ -133,6 +138,25 @@
 	- 5포인트: 하루 중 첫 번째 분석일 경우
 	- 2포인트: 하루 중 두 번째 혹은 세 번째 분석일 경우
 
+<br>
+
+### 발자국
+<img width="3840" alt="image" src="https://github.com/user-attachments/assets/f30b724d-0370-4b98-bca5-42c8df5585b0" />
+
+- `산책/표정분석/헬스케어 기록`
+	- 캘린더 기반 산책과 건강 기록 확인
+        - 산책 횟수기반 히트맵 시각화
+<br>
+
+### 랭킹
+
+<img width="3840" alt="image" src="https://github.com/user-attachments/assets/2de6df0e-3ee8-44f1-97fa-3ee9aa73a9ac" />
+
+- `개인랭킹`
+	- 이동거리 기반 전국 및 지역 단위에서의 랭킹 확인
+- `지역 랭킹`
+	- 지역별 순위를 보여주는 랭킹
+        - 사용자의 이동거리가 지역랭킹에 얼마만큼 기여했는지 확인 가능 
 <br>
 <br>
 
